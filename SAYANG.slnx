@@ -1,8 +1,4 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="SAYANG.Web/SAYANG.Web.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="SAYANG.Web.Tests/SAYANG.Web.Tests.csproj" />
-  </Folder>
+  <Project Path="SAYANG.Web.Tests/SAYANG.Web.Tests.csproj" />
+  <Project Path="SAYANG.Web/SAYANG.Web.csproj" />
 </Solution>
