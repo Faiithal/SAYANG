@@ -22,12 +22,12 @@ namespace SAYANG.Web.Models
         public int QuantityTotal { get; set; }
 
         [Required, Range(0, int.MaxValue)]
-        public int QunatityAvailable { get; set; }
+        public int QuantityAvailable { get; set; }
 
-        [Required, Column(TypeName = "decimal(10,2"), Range(0.00, 9999999999.99)]
+        [Required, Column(TypeName = "decimal(10,2)"), Range(0.00, 9999999999.99)]
         public decimal OriginalPrice { get; set; }
 
-        [Required, Column(TypeName = "decimal(10,2"), Range(0.00, 9999999999.99)]
+        [Required, Column(TypeName = "decimal(10,2)"), Range(0.00, 9999999999.99)]
         public decimal DiscountedPrice { get; set; }
 
         [Required]
