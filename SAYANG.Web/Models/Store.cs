@@ -24,6 +24,6 @@ namespace SAYANG.Web.Models
         [Required]
         public DateTime CreatedAt { get; set; } = DateTimeHelper.NowPh;
 
-        public ICollection<SurplusListing> Reservations { get; set; } = new List<SurplusListing>();
+        public ICollection<FoodListing> FoodListings { get; set; } = new List<FoodListing>();
     }
 }

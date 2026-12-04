@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SAYANG.Web.Models
 {
-    [Table("SurplusListings")]
-    public class SurplusListing
+    [Table("FoodListings")]
+    public class FoodListing
     {
         [Key]
         public int ListingId { get; set; }
