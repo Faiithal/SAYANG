@@ -46,7 +46,7 @@ namespace SAYANG.Web.Models
         public string RecipientEmail { get; set; } = string.Empty;
 
         [ForeignKey(nameof(ListingId))]
-        public SurplusListing SurplusListing { get; set; } = null!;
+        public FoodListing FoodListing { get; set; } = null!;
 
         [ForeignKey(nameof(BuyerId))]
         public Buyer Buyer { get; set; } = null!;
