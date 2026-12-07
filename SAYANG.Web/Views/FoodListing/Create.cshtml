@@ -1,0 +1,89 @@
+@model SAYANG.Web.Models.FoodListing
+
+@{
+    ViewData["Title"] = "Create";
+
+
+    // Basically created a new list and called map 2 times, one for the time and the other for formatting select list item
+    var timeSlots = Enumerable.Range(0, 48)
+        .Select(i => new TimeOnly(0, 0).AddMinutes(i * 30))
+        .Select(t => new SelectListItem
+        {
+            Value = t.ToString("HH:mm"),
+            Text = t.ToString("hh:mm tt")
+        });
+}
+
+<h1>Create</h1>
+
+<h4>FoodListing</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="form-group">
+                <label asp-for="FoodName" class="control-label"></label>
+                <input asp-for="FoodName" class="form-control" />
+                <span asp-validation-for="FoodName" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Description" class="control-label"></label>
+                <input asp-for="Description" class="form-control" />
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="QuantityTotal" class="control-label"></label>
+                <input asp-for="QuantityTotal" class="form-control" />
+                <span asp-validation-for="QuantityTotal" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="OriginalPrice" class="control-label"></label>
+                <input asp-for="OriginalPrice" class="form-control" />
+                <span asp-validation-for="OriginalPrice" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="DiscountedPrice" class="control-label"></label>
+                <input asp-for="DiscountedPrice" class="form-control" />
+                <span asp-validation-for="DiscountedPrice" class="text-danger"></span>
+            </div>
+
+            @* HACK: There's no data annotation validation when user tries to change values via html*@
+
+            <div class="form-group">
+                <label asp-for="PickUpFrom" class="control-label"></label>
+                <select asp-for="PickUpFrom" asp-items="timeSlots" class="form-select">
+                    <option value="">-- Select Time --</option>
+                </select>
+                <span asp-validation-for="PickUpFrom" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="PickUpBy" class="control-label"></label>
+                <select asp-for="PickUpBy" asp-items="timeSlots" class="form-select">
+                    <option value="">-- Select Time --</option>
+                </select>
+                <span asp-validation-for="PickUpBy" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="ExpiryAt" class="control-label"></label>
+                <input asp-for="ExpiryAt" class="form-control" />
+                <span asp-validation-for="ExpiryAt" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>

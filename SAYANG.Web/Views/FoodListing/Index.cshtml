@@ -1,0 +1,102 @@
+@model IEnumerable<SAYANG.Web.Models.FoodListing>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.StoreId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.FoodName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Description)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.QuantityTotal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.QuantityReserved)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OriginalPrice)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DiscountedPrice)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PickUpFrom)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PickUpBy)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Status)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ExpiryAt)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CreatedAt)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @Html.DisplayFor(model => item.StoreId)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.FoodName)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.Description)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.QuantityTotal)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.QuantityReserved)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.OriginalPrice)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.DiscountedPrice)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.PickUpFrom)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.PickUpBy)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.Status)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.ExpiryAt)
+                </td>
+                <td>
+                    @Html.DisplayFor(model => item.CreatedAt)
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.ListingId">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.ListingId">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.ListingId">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
