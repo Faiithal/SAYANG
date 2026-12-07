@@ -17,13 +17,13 @@ namespace SAYANG.Web.Models
         public string FoodName { get; set; } = string.Empty;
 
         [MaxLength(1000)]
-        public string Description { get; set; }
+        public string Description { get; set; } = string.Empty;
 
         [Required, Range(1, int.MaxValue)]
         public int QuantityTotal { get; set; }
 
         [Required, Range(0, int.MaxValue)]
-        public int QuantityAvailable { get; set; }
+        public int QuantityReserved { get; set; }
 
         [Required, Column(TypeName = "decimal(10,2)"), Range(0.00, 9999999999.99)]
         public decimal OriginalPrice { get; set; }
@@ -32,10 +32,10 @@ namespace SAYANG.Web.Models
         public decimal DiscountedPrice { get; set; }
 
         [Required]
-        public DateTime PickUpFrom { get; set; }
+        public TimeOnly PickUpFrom { get; set; }
 
         [Required]
-        public DateTime PickUpBy { get; set; }
+        public TimeOnly PickUpBy { get; set; }
 
         [Required]
         public ListingStatus Status { get; set; } = ListingStatus.Available;
