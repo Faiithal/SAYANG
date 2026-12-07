@@ -17,7 +17,8 @@ namespace SAYANG.Web.Controllers
         // GET: FoodListingController
         public IActionResult Index()
         {
-            return View();
+            IEnumerable<FoodListing> objFoodListings = _db.FoodListings.ToList();
+            return View(objFoodListings);
         }
 
         // GET: FoodListingController/Create
