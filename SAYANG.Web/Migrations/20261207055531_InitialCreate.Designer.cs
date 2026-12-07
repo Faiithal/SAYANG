@@ -12,8 +12,8 @@ using SAYANG.Web.Data;
 namespace SAYANG.Web.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261204060818_InitialCreate")]
-partial class _20261204060818_InitialCreate
+[Migration("20261207055531_InitialCreate")]
+partial class _20261207055531_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -85,6 +85,12 @@ partial class _20261204060818_InitialCreate
 
                 b.Property<decimal>("OriginalPrice")
                     .HasColumnType("decimal(10,2)");
+
+                b.Property<DateTime>("PickUpBy")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime>("PickUpFrom")
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("QuantityAvailable")
                     .HasColumnType("int");

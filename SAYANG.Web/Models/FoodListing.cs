@@ -31,6 +31,12 @@ namespace SAYANG.Web.Models
         public decimal DiscountedPrice { get; set; }
 
         [Required]
+        public DateTime PickUpFrom { get; set; }
+
+        [Required]
+        public DateTime PickUpBy { get; set; }
+
+        [Required]
         public ListingStatus Status { get; set; } = ListingStatus.Available;
 
         [Required]
