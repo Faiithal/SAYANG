@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SAYANG.Web.Models
@@ -40,6 +41,7 @@ namespace SAYANG.Web.Models
         public DateTime CreatedAt { get; set; } = DateTimeHelper.NowPh;
 
         [ForeignKey(nameof(StoreId))]
+        [ValidateNever]
         public Store Store { get; set; } = null!;
 
         public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
