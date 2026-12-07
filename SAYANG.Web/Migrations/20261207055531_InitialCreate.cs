@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SAYANG.Web.Migrations;
 
 /// <inheritdoc />
-public partial class _20261204060818_InitialCreate : Migration
+public partial class _20261207055531_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -57,6 +57,8 @@ public partial class _20261204060818_InitialCreate : Migration
                 QuantityAvailable = table.Column<int>(type: "int", nullable: false),
                 OriginalPrice = table.Column<decimal>(type: "decimal(10,2)", nullable: false),
                 DiscountedPrice = table.Column<decimal>(type: "decimal(10,2)", nullable: false),
+                PickUpFrom = table.Column<DateTime>(type: "datetime2", nullable: false),
+                PickUpBy = table.Column<DateTime>(type: "datetime2", nullable: false),
                 Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                 ExpiryAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                 CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
