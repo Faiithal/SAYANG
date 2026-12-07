@@ -44,10 +44,10 @@
     </dl>
     <dl class="row">
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.QuantityAvailable)
+            @Html.DisplayNameFor(model => model.QuantityReserved)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.QuantityAvailable)
+            @Html.DisplayFor(model => model.QuantityReserved)
         </dd>
     </dl>
     <dl class="row">
@@ -76,6 +76,22 @@
     </dl>
     <dl class="row">
         <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.PickUpFrom)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.PickUpFrom)
+        </dd>
+    </dl>
+    <dl class="row">
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.PickUpBy)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.PickUpBy)
+        </dd>
+    </dl>
+    <dl class="row">
+        <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.ExpiryAt)
         </dt>
         <dd class = "col-sm-10">
@@ -88,22 +104,6 @@
         </dt>
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.CreatedAt)
-        </dd>
-    </dl>
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Store)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Store)
-        </dd>
-    </dl>
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Reservations)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Reservations)
         </dd>
     </dl>
     <form asp-action="Delete">

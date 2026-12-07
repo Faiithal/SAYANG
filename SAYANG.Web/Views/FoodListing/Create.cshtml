@@ -2,6 +2,16 @@
 
 @{
     ViewData["Title"] = "Create";
+
+
+    // Basically created a new list and called map 2 times, one for the time and the other for formatting select list item
+    var timeSlots = Enumerable.Range(0, 48)
+        .Select(i => new TimeOnly(0, 0).AddMinutes(i * 30))
+        .Select(t => new SelectListItem
+        {
+            Value = t.ToString("HH:mm"),
+            Text = t.ToString("hh:mm tt")
+        });
 }
 
 <h1>Create</h1>
@@ -12,16 +22,6 @@
     <div class="col-md-4">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            @* TODO:
-                1. Add the necessary form fields for creating a new FoodListing.
-                2. StoreId must be grabbed from the current user or mock and inputted inside a hidden field
-                3. Assume Status is always 1 (active) when creating a new FoodListing, so no need to input it in the form
-                4. Quantity Available must be equal to Quantity Total when creating a new FoodListing, so no need to input it in the form
-                5. Reservations is a collection of Reservation objects, so no need to input it in the form
-                6. Discounted price must be less than or equal to Original Price, so you may want to add a validation for that in the model
-                7. ExpiryAt must be a date in the future, so you may want to add a validation for that in the model
-
-            *@
 
             <div class="form-group">
                 <label asp-for="FoodName" class="control-label"></label>
@@ -51,6 +51,24 @@
                 <label asp-for="DiscountedPrice" class="control-label"></label>
                 <input asp-for="DiscountedPrice" class="form-control" />
                 <span asp-validation-for="DiscountedPrice" class="text-danger"></span>
+            </div>
+
+            @* HACK: There's no data annotation validation when user tries to change values via html*@
+
+            <div class="form-group">
+                <label asp-for="PickUpFrom" class="control-label"></label>
+                <select asp-for="PickUpFrom" asp-items="timeSlots" class="form-select">
+                    <option value="">-- Select Time --</option>
+                </select>
+                <span asp-validation-for="PickUpFrom" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="PickUpBy" class="control-label"></label>
+                <select asp-for="PickUpBy" asp-items="timeSlots" class="form-select">
+                    <option value="">-- Select Time --</option>
+                </select>
+                <span asp-validation-for="PickUpBy" class="text-danger"></span>
             </div>
 
             <div class="form-group">
