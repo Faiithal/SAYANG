@@ -203,7 +203,7 @@ Full schema, keys, and data dictionary: [ERD.md](ERD.md).
 | `BuyerId` | int | FK → `Buyers`, restrict delete |
 | `QuantityReserved` | int | required, ≥ 1 |
 | `TotalAmount` | decimal(10,2) | `= DiscountedPrice × QuantityReserved` (C# property must become `decimal`) |
-| `PickUpCode` | nvarchar(12) | required, unique; `SYG-MMDD-NNN` |
+| `PickUpCode` | nvarchar(12) | required, unique (planned index); `SYG-MMDD-NNN` |
 | `PickUpFrom` / `PickUpBy` | datetime2 | required; concrete scheduled pickup |
 | `Status` | nvarchar(20) | `Pending` \| `PickedUp` \| `Cancelled` |
 | `CreatedAt` | datetime2 | default `NowPh` |
@@ -357,6 +357,8 @@ Full schema, keys, and data dictionary: [ERD.md](ERD.md).
 | `/Store/Reservations` | `Store/Reservations` | Store | Store |
 
 Shells are resolved per folder via `_ViewStart.cshtml`; each shell composes shared navbar and footer partials.
+
+> The buyer-facing routes above are the target architecture. Today the listing details view is served at `/FoodListing/Details/{id}`; it moves to `/Food/Details/{id}` when `FoodController` is introduced.
 
 ---
 

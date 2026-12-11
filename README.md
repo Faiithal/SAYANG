@@ -28,9 +28,9 @@ The current slice is the **FoodListing** vertical: model, EF Core migration, con
 
 - **.NET 11** / ASP.NET Core MVC (Razor views)
 - **Entity Framework Core 11** with **SQL Server LocalDB** (code-first migrations)
-- **Bootstrap 5** UI kit, vendored in `SAYANG.Web/wwwroot/lib/bootstrap` (no CDN)
+- **Bootstrap 5.3.8** UI kit, vendored in `SAYANG.Web/wwwroot/lib/bootstrap` (no CDN)
 - **NUnit 4** + EF Core InMemory for unit tests
-- **C# 14**, nullable reference types enabled
+- **C# 15**, nullable reference types enabled
 
 ---
 
@@ -119,6 +119,8 @@ SAYANG/
 | `/FoodListing/Delete/{id}` | Implemented |
 | `/` (Home) | Default MVC page |
 | `/Account/*`, `/Food/*`, `/Reservation/*`, `/Store/*` | Planned |
+
+> The buyer-facing routes (`/Food/...`, `/Reservation/...`) are the target architecture. The current `/FoodListing/...` routes are the store-side CRUD slice; `/FoodListing/Details/{id}` will move to `/Food/Details/{id}` when `FoodController` is introduced.
 
 ---
 

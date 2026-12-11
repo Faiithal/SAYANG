@@ -130,7 +130,7 @@ A store owns its listings; a listing receives many reservations; a buyer places 
 | `BuyerId` | `int` | no | FK → `Buyers.BuyerId`, restrict | |
 | `QuantityReserved` | `int` | no | `>= 1` | Units claimed by this reservation |
 | `TotalAmount` | `decimal(10,2)` | no | `= DiscountedPrice × QuantityReserved` | **C# property is currently `int` — fix to `decimal`** |
-| `PickUpCode` | `nvarchar(12)` | no | required, **unique** | Format `SYG-MMDD-NNN` (12 chars) |
+| `PickUpCode` | `nvarchar(12)` | no | required; **unique (planned index)** | Format `SYG-MMDD-NNN` (12 chars) |
 | `PickUpFrom` | `datetime2` | no | required | Concrete scheduled pickup start |
 | `PickUpBy` | `datetime2` | no | required | Concrete scheduled pickup end |
 | `Status` | `nvarchar(20)` | no | `Pending` \| `PickedUp` \| `Cancelled` | Stored as string |

@@ -281,11 +281,13 @@ Every store query must filter by the `StoreId` claim, and every buyer query by t
 
 Implemented in `FoodListingController`:
 
-- `DiscountedPrice <= OriginalPrice`.
+- `DiscountedPrice < OriginalPrice` (equal prices are rejected).
 - `PickUpBy > PickUpFrom`.
 - `ExpiryAt` in the future.
 - `QuantityTotal >= QuantityReserved` (on edit).
 - Status recomputed as `Available` or `SoldOut` on edit.
+
+> The current controller rejects only `DiscountedPrice > OriginalPrice`, so equal prices still pass. `Description` is also intended to be required, but the model has no `[Required]` annotation. Both are tracked as follow-up issues.
 
 Planned additions: reject reservation quantity above available stock, validate pickup date/window against the listing, and enforce unique pickup codes.
 
