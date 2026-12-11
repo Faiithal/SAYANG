@@ -215,7 +215,7 @@ public class FoodListingControllerTests
     }
 
     [Test]
-    public void Delete_Post_WithValidId_DeletesListingAndRedirects()
+    public async Task Delete_Post_WithValidId_DeletesListingAndRedirects()
     {
         var listing = CreateListing();
         _db.FoodListings.Add(listing);
@@ -223,7 +223,7 @@ public class FoodListingControllerTests
 
         var result = _controller.DeletePOST(listing.ListingId);
 
-        var redirectResult = result as RedirectToActionResult;
+        var redirectResult = await result as RedirectToActionResult;
         Assert.That(redirectResult, Is.Not.Null);
         Assert.That(redirectResult!.ActionName, Is.EqualTo(nameof(FoodListingController.Index)));
 
@@ -232,18 +232,61 @@ public class FoodListingControllerTests
     }
 
     [Test]
-    public void Delete_Post_WithInvalidId_ReturnsNotFoundAndDoesNotDeleteListing()
+    public async Task Delete_Post_WithInvalidId_ReturnsNotFoundAndDoesNotDeleteListing()
     {
         var listing = CreateListing();
         _db.FoodListings.Add(listing);
         _db.SaveChanges();
 
-        var result = _controller.DeletePOST(listing.ListingId + 100);
+        var result = await _controller.DeletePOST(listing.ListingId + 100);
 
         Assert.That(result, Is.InstanceOf<NotFoundResult>());
 
         using var verificationDb = CreateDbContext();
         Assert.That(verificationDb.FoodListings.Count(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Delete_Post_WithPendingReservation_ReturnsErrorAndDoesNotDeleteListing()
+    {
+        var listing = CreateListing();
+        _db.FoodListings.Add(listing);
+        await _db.SaveChangesAsync();
+
+        var reservation = CreateReservation();
+        reservation.ListingId = listing.ListingId;
+        _db.Reservations.Add(reservation);
+        await _db.SaveChangesAsync();
+
+        var result = await _controller.DeletePOST(listing.ListingId);
+
+        Assert.That(_controller.ModelState.IsValid, Is.False);
+
+        using var verificationDb = CreateDbContext();
+        Assert.That(verificationDb.FoodListings.Count(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Delete_Post_WithCompletedReservation_DeletesListingAndRedirects()
+    {
+        var listing = CreateListing();
+        _db.FoodListings.Add(listing);
+        await _db.SaveChangesAsync();
+
+        var reservation = CreateReservation();
+        reservation.ListingId = listing.ListingId;
+        reservation.Status = ReservationStatus.PickedUp;
+        _db.Reservations.Add(reservation);
+        await _db.SaveChangesAsync();
+        
+        var result = await _controller.DeletePOST(listing.ListingId);
+        var redirectResult = result as RedirectToActionResult;
+        
+        Assert.That(redirectResult, Is.Not.Null);
+        Assert.That(redirectResult!.ActionName, Is.EqualTo(nameof(FoodListingController.Index)));
+        
+        using var verificationDb = CreateDbContext();
+        Assert.That(verificationDb.FoodListings.Count(), Is.Zero);
     }
 
     private ApplicationDbContext CreateDbContext()
@@ -260,6 +303,28 @@ public class FoodListingControllerTests
             Address = "123 Test Street",
             Email = "store@example.com",
             Password = "hashed-password"
+        };
+    }
+
+
+
+    private static Reservation CreateReservation()
+    {
+        return new Reservation
+        {
+            ReservationId = 1,
+            ListingId = 1,
+            BuyerId = 1,
+            QuantityReserved = 2,
+            TotalAmount = 100,
+            PickUpCode = "ABC123",
+            PickUpFrom = DateTime.Now.AddHours(1),
+            PickUpBy = DateTime.Now.AddHours(2),
+            Status = ReservationStatus.Pending,
+            CreatedAt = DateTime.Now,
+            RecipientName = "John Doe",
+            RecipientPhone = "1234567890",
+            RecipientEmail = "john.doe@example.com",
         };
     }
 

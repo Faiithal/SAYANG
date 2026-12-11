@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using SAYANG.Web.Data;
@@ -59,17 +60,17 @@ namespace SAYANG.Web.Controllers
             obj.StoreId = storeId;
             obj.Status = ListingStatus.Available; // Set Status to Available
 
-            if (obj.DiscountedPrice > obj.OriginalPrice)
+            if (obj.DiscountedPrice >= obj.OriginalPrice)
             {
                 ModelState.AddModelError("DiscountedPrice", "Discounted price cannot be higher than original price");
             }
 
-            if(obj.PickUpBy <= obj.PickUpFrom)
+            if (obj.PickUpBy <= obj.PickUpFrom)
             {
-                ModelState.AddModelError("PickUpBy", "Pick Up By time must be later than Pick Up From time");
+                ModelState.AddModelError("PickUpBy", "\"Pick Up By\" time must be later than \"Pick Up From\" time");
             }
 
-            if (obj.ExpiryAt < DateTime.Now)
+            if (obj.ExpiryAt < DateTimeHelper.NowPh)
             {
                 ModelState.AddModelError("ExpiryAt", "Expiry date must be in the future");
             }
@@ -109,7 +110,7 @@ namespace SAYANG.Web.Controllers
         {
 
             var foodListing = _db.FoodListings.Find(obj.ListingId);
-            if(foodListing == null)
+            if (foodListing == null)
             {
                 return NotFound();
             }
@@ -118,7 +119,7 @@ namespace SAYANG.Web.Controllers
             {
                 ModelState.AddModelError("QuantityTotal", "Quantity Total must be greater than or equal to Quantity Reserved");
             }
-            
+
             if (obj.DiscountedPrice > obj.OriginalPrice)
             {
                 ModelState.AddModelError("DiscountedPrice", "Discounted price cannot be higher than original price");
@@ -126,7 +127,7 @@ namespace SAYANG.Web.Controllers
 
             if (obj.PickUpBy <= obj.PickUpFrom)
             {
-                ModelState.AddModelError("PickUpBy", "Pick Up By time must be later than Pick Up From time");
+                ModelState.AddModelError("PickUpBy", "\"Pick Up By\" time must be later than \"Pick Up From\" time");
             }
 
             if (obj.ExpiryAt < DateTime.Now)
@@ -153,14 +154,14 @@ namespace SAYANG.Web.Controllers
         }
 
         // GET: FoodListingController/Delete/5
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
             if (id == 0)
             {
                 return NotFound();
             }
 
-            var obj = _db.FoodListings.Find(id);
+            var obj = await _db.FoodListings.FindAsync(id);
             if (obj == null)
             {
                 return NotFound();
@@ -172,16 +173,25 @@ namespace SAYANG.Web.Controllers
         // POST: FoodListingController/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public IActionResult DeletePOST(int id)
+        public async Task<IActionResult> DeletePOST(int id)
         {
-            var obj = _db.FoodListings.Find(id);
+            var obj = await _db.FoodListings.Include(foodListing => foodListing.Reservations).FirstOrDefaultAsync(fl => fl.ListingId == id);
             if (obj == null)
             {
                 return NotFound();
             }
 
+            Debug.WriteLine(_db.Entry(obj).Collection(p => p.Reservations));
+
+            // HACK: Try to fix the pending conversion to string later down the line in models so we can sort this out
+            if (obj.Reservations.Any(r => r.Status == ReservationStatus.Pending))
+            {
+                ModelState.AddModelError(String.Empty, "Listing must not have any pending reservations left to be deleted. Let your customers know to complete their reservations or cancel them.");
+                return View(obj);
+            }
+
             _db.FoodListings.Remove(obj);
-            _db.SaveChanges();
+            await _db.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
     }
