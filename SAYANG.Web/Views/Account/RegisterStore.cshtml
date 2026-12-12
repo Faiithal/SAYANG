@@ -1,0 +1,68 @@
+﻿@model Store
+
+@{
+    // Store registration: same 480px shell, two extra rows
+    ViewData["Title"] = "Store registration";
+}
+
+<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
+    <div style="width: 100%; max-width: 480px;">
+        @* Heading block *@
+        <h2 class="h3 fw-normal mb-1">Create your store account</h2>
+        <p class="text-secondary mb-4">List surplus food and manage pickups in one place.</p>
+
+        <form asp-controller="Account" asp-action="RegisterStore" method="post">
+            @* Model-level errors *@
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+            @* Store name: required, trimmed before saving *@
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">Store name <span class="text-danger">*</span></label>
+                <input asp-for="Name" class="form-control form-control-lg rounded-3" placeholder="Your store's name" autocomplete="organization" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+
+            @* Store address: required, becomes the pickup location buyers see *@
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label">Store address <span class="text-danger">*</span></label>
+                <input asp-for="Address" class="form-control form-control-lg rounded-3" placeholder="Street address, city and pickup location" autocomplete="street-address" />
+                <span asp-validation-for="Address" class="text-danger small"></span>
+            </div>
+
+            @* Store email: format checked here, uniqueness among stores checked in the controller *@
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">Store email address <span class="text-danger">*</span></label>
+                <input asp-for="Email" class="form-control form-control-lg rounded-3" placeholder="store@example.com" autocomplete="email" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            @* Password: at least 8 characters *@
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">Password <span class="text-danger">*</span></label>
+                <input asp-for="Password" class="form-control form-control-lg rounded-3" placeholder="At least 8 characters" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            @* Confirmation: [Compare] on Store must match Password *@
+            <div class="mb-4">
+                <label asp-for="ConfirmPassword" class="form-label">Confirm password <span class="text-danger">*</span></label>
+                <input asp-for="ConfirmPassword" class="form-control form-control-lg rounded-3" placeholder="Re-enter your password" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+
+            @* Full-width success button labelled for stores *@
+            <button type="submit" class="btn btn-success w-100">Create store account</button>
+        </form>
+
+        @* Log in destination for guests who already have an account *@
+        <div class="text-center mt-3">
+            <a class="link-success" asp-controller="Account" asp-action="Login">Already have an account? Log in</a>
+        </div>
+
+        <p class="text-secondary small text-center mt-3 mb-0">Surplus Allocation for Your Available near expiry goods</p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

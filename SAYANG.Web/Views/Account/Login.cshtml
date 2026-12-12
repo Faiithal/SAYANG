@@ -1,0 +1,17 @@
+﻿@{
+    // Temporary login placeholder; replaced when the real screen is designed (FR-A4)
+    ViewData["Title"] = "Log in";
+}
+
+@* Placeholder page: registration redirects here so the flow ends on a real URL *@
+<div class="d-flex justify-content-center align-items-center" style="min-height: 60vh;">
+    <div class="text-center">
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert alert-success" role="alert">@success</div>
+        }
+        <h1 class="h3 fw-normal mb-2">You can now log in</h1>
+        <p class="text-secondary mb-0">This screen is a placeholder and will be designed later.</p>
+        <a class="btn btn-outline-success mt-3" asp-controller="Account" asp-action="ChooseRole">Back to role selection</a>
+    </div>
+</div>
