@@ -75,6 +75,13 @@ namespace SAYANG.Web.Controllers
                 ModelState.AddModelError("ExpiryAt", "Expiry date must be in the future");
             }
 
+            obj.QuantityReserved = 0; // Initialize QuantityReserved to 0
+
+            if (obj.QuantityTotal < obj.QuantityReserved)
+            {
+                ModelState.AddModelError("QuantityTotal", "Quantity Total must be greater than or equal to Quantity Reserved");
+            }
+
             if (ModelState.IsValid)
             {
                 _db.FoodListings.Add(obj);
@@ -115,7 +122,7 @@ namespace SAYANG.Web.Controllers
                 return NotFound();
             }
 
-            if (obj.QuantityTotal < obj.QuantityReserved)
+            if (obj.QuantityTotal < foodListing.QuantityReserved)
             {
                 ModelState.AddModelError("QuantityTotal", "Quantity Total must be greater than or equal to Quantity Reserved");
             }
