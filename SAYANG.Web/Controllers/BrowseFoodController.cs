@@ -37,10 +37,10 @@ namespace SAYANG.Web.Controllers
             var nowPh = DateTimeHelper.NowPh;
 
             // Query all available, non-expired listings with remaining stock, ordered by store and food name
-            var listings = await AvailableListingsQuery(nowPh)
+            var listings = (await GetAvailableListingsAsync(nowPh))
                 .OrderBy(l => l.Store.Name)
                 .ThenBy(l => l.FoodName)
-                .ToListAsync();
+                .ToList();
 
             // Pass the list of FoodListing entities directly to Views/BrowseFood/Index.cshtml
             return View(listings);
@@ -60,8 +60,8 @@ namespace SAYANG.Web.Controllers
             var nowPh = DateTimeHelper.NowPh;
 
             // Fetch the listing only if it is Available, has remaining stock, and is not expired
-            var listing = await AvailableListingsQuery(nowPh)
-                .FirstOrDefaultAsync(l => l.ListingId == id);
+            var listing = (await GetAvailableListingsAsync(nowPh))
+                .FirstOrDefault(l => l.ListingId == id);
 
             // Return 404 Not Found if the listing does not exist or is no longer available
             if (listing == null)
@@ -88,8 +88,8 @@ namespace SAYANG.Web.Controllers
             var nowPh = DateTimeHelper.NowPh;
 
             // Load the listing only if it is still Available, has stock, and has not expired
-            var listing = await AvailableListingsQuery(nowPh)
-                .FirstOrDefaultAsync(l => l.ListingId == id);
+            var listing = (await GetAvailableListingsAsync(nowPh))
+                .FirstOrDefault(l => l.ListingId == id);
 
             // Return 404 error page if the listing does not exist or is unavailable
             if (listing == null)
@@ -112,7 +112,7 @@ namespace SAYANG.Web.Controllers
             // Ensure there is at least one valid pickup date window left before expiry
             if (availableDates.Count == 0)
             {
-                return BadRequestError("No valid pickup dates remain before this listing expires.");
+                return NotFoundError("This food listing is no longer available.");
             }
 
             // Ensure the dummy buyer record exists and pre-fill recipient details
@@ -151,8 +151,8 @@ namespace SAYANG.Web.Controllers
 
             var nowPh = DateTimeHelper.NowPh;
 
-            // Start a database transaction so quantity update and reservation insert happen atomically
-            await using var transaction = await _db.Database.BeginTransactionAsync();
+            // Start a database transaction that use Serializable isolation to prevent concurrent over-reservation of the last items
+            await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
             // Query the listing with its Store (tracked for updating QuantityReserved and Status)
             var listing = await _db.FoodListings
@@ -223,7 +223,7 @@ namespace SAYANG.Web.Controllers
             // If any validation failed, repopulate ViewBag and re-render the Reserve form
             if (!ModelState.IsValid)
             {
-                ViewBag.QuantityReserved = quantityReserved;
+                ViewBag.QuantityReserved = Math.Clamp(quantityReserved, 1, Math.Max(1, remaining));
                 ViewBag.AvailablePickupDates = availableDates;
                 ViewBag.SelectedPickupDate = selectedPickupDate;
                 ViewBag.RecipientName = recipientName;
@@ -237,10 +237,25 @@ namespace SAYANG.Web.Controllers
 
             // Combine the selected pickup date with the listing's daily pickup start and end times
             var pickUpFrom = parsedPickupDate.ToDateTime(listing.PickUpFrom);
-            var pickUpBy = parsedPickupDate.ToDateTime(listing.PickUpBy);
+            var pickUpBy = listing.PickUpBy <= listing.PickUpFrom
+                ? parsedPickupDate.AddDays(1).ToDateTime(listing.PickUpBy)
+                : parsedPickupDate.ToDateTime(listing.PickUpBy);
 
             // Generate a unique 12-character pickup code in SYG-MMDD-NNN format
             var pickUpCode = await GenerateUniquePickUpCodeAsync(parsedPickupDate);
+
+            // Handle the edge case where all 999 pickup codes for this date are exhausted
+            if (pickUpCode == null)
+            {
+                ModelState.AddModelError("selectedPickupDate", "No pickup slots remain for the selected date. Please choose another pickup date.");
+                ViewBag.QuantityReserved = Math.Clamp(quantityReserved, 1, Math.Max(1, remaining));
+                ViewBag.AvailablePickupDates = availableDates;
+                ViewBag.SelectedPickupDate = selectedPickupDate;
+                ViewBag.RecipientName = recipientName;
+                ViewBag.RecipientPhone = recipientPhone;
+                ViewBag.RecipientEmail = recipientEmail;
+                return View(listing);
+            }
 
             // Deduct available stock by incrementing QuantityReserved
             listing.QuantityReserved += quantityReserved;
@@ -312,14 +327,22 @@ namespace SAYANG.Web.Controllers
 
         // Private Helper Methods
 
-        // Returns a base query for FoodListings that are Available, have stock remaining, and have not expired
-        private IQueryable<FoodListing> AvailableListingsQuery(DateTime nowPh) =>
-            _db.FoodListings
+        // Returns every listing that is Available, has stock left, is not expired, and still has at least one valid pickup day inside its window.
+        private async Task<List<FoodListing>> GetAvailableListingsAsync(DateTime nowPh)
+        {
+            // Coarse filter that SQL Server can translate: status, remaining stock, and expiry can all be evaluated database-side
+            var candidates = await _db.FoodListings
                 .AsNoTracking()
                 .Include(l => l.Store)
                 .Where(l => l.Status == ListingStatus.Available
-                            && (l.QuantityTotal - l.QuantityReserved) > 0
-                            && l.ExpiryAt > nowPh);
+                    && (l.QuantityTotal - l.QuantityReserved) > 0
+                    && l.ExpiryAt > nowPh)
+                .ToListAsync();
+
+            return candidates
+                .Where(l => BuildAvailablePickupDates(nowPh, l.PickUpFrom, l.PickUpBy, l.ExpiryAt).Count > 0)
+                .ToList();
+        }
 
         // Builds dropdown options for each valid pickup day from today (or tomorrow if today's window ended) up to ExpiryAt
         private static List<SelectListItem> BuildAvailablePickupDates(
@@ -328,28 +351,35 @@ namespace SAYANG.Web.Controllers
             TimeOnly pickUpByTime,
             DateTime expiryAt)
         {
-            // Determine the starting calendar date (today if pickup window hasn't ended yet, otherwise tomorrow)
-            var startDate = DateOnly.FromDateTime(nowPh);
-            if (TimeOnly.FromDateTime(nowPh) >= pickUpByTime)
+            var today = DateOnly.FromDateTime(nowPh);
+            var currentTime = TimeOnly.FromDateTime(nowPh);
+            var isOvernight = pickUpByTime <= pickUpFromTime;
+
+            // Start from yesterday if an overnight shift started last night and hasn't ended yet (e.g., 10 PM - 2 AM checked at 12:30 AM)
+            var startDate = isOvernight && currentTime < pickUpByTime
+                ? today.AddDays(-1)
+                : today;
+
+            // If same-day window has already ended, start checking from tomorrow
+            if (!isOvernight && currentTime >= pickUpByTime)
             {
-                startDate = startDate.AddDays(1);
+                startDate = today.AddDays(1);
             }
 
-            // Determine the final calendar date from the listing's ExpiryAt
             var endDate = DateOnly.FromDateTime(expiryAt);
             var items = new List<SelectListItem>();
-
-            // Format the daily pickup time range once for display (e.g., "5:00 PM–7:00 PM")
             var timeRange = $"{pickUpFromTime:h:mm tt}–{pickUpByTime:h:mm tt}";
 
             // Iterate day-by-day from startDate through endDate
             for (var date = startDate; date <= endDate; date = date.AddDays(1))
             {
-                // Compute the pickup end DateTime for this candidate day
-                var dayPickUpEnd = date.ToDateTime(pickUpByTime);
+                // Compute the pickup end DateTime for this candidate day (rolling into next day if overnight)
+                var dayPickUpEnd = isOvernight
+                    ? date.AddDays(1).ToDateTime(pickUpByTime)
+                    : date.ToDateTime(pickUpByTime);
 
                 // Only include this day if its pickup window finishes on or before the listing's ExpiryAt
-                if (dayPickUpEnd <= expiryAt)
+                if (dayPickUpEnd > nowPh && dayPickUpEnd <= expiryAt)
                 {
                     items.Add(new SelectListItem
                     {
@@ -368,35 +398,28 @@ namespace SAYANG.Web.Controllers
         {
             // Format the month and day portion from the selected pickup date
             var mmdd = pickupDate.ToString("MMdd", CultureInfo.InvariantCulture);
+            var prefix = $"SYG-{mmdd}-";
 
-            // Try random 3-digit numbers until a unique code is found in the Reservations table
-            for (var attempt = 0; attempt < 1000; attempt++)
+            // Load all existing codes for this MMDD in a single query
+            var usedCodes = await _db.Reservations
+                .Where(r => r.PickUpCode.StartsWith(prefix))
+                .Select(r => r.PickUpCode)
+                .ToHashSetAsync();
+
+            // Collect all remaining unused 3-digit numbers (001-999)
+            var available = Enumerable.Range(1, 999)
+                .Select(n => $"{prefix}{n:D3}")
+                .Where(code => !usedCodes.Contains(code))
+                .ToList();
+
+            // Handle in POST Reserve with ModelState.AddModelError
+            if (available.Count == 0)
             {
-                // Generate a random number from 1 to 999 formatted as 3 zero-padded digits
-                var number = RandomNumberGenerator.GetInt32(1, 1000);
-                var code = $"SYG-{mmdd}-{number:D3}";
-
-                // Check if this pickup code already exists in the database
-                var exists = await _db.Reservations.AnyAsync(r => r.PickUpCode == code);
-                if (!exists)
-                {
-                    return code;
-                }
+                return null;
             }
 
-            // Fallback sequential scan if random attempts collided
-            for (var n = 1; n <= 999; n++)
-            {
-                var code = $"SYG-{mmdd}-{n:D3}";
-                var exists = await _db.Reservations.AnyAsync(r => r.PickUpCode == code);
-                if (!exists)
-                {
-                    return code;
-                }
-            }
-
-            // Throw if all 999 codes for that MMDD date are exhausted
-            throw new InvalidOperationException($"Unable to generate a unique pickup code for {mmdd}.");
+            // Pick a random unused code
+            return available[RandomNumberGenerator.GetInt32(available.Count)];
         }
 
         // =====================================================================
