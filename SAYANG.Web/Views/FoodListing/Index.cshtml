@@ -8,7 +8,12 @@
 
 <div class="row bg-success-subtle text-sm-start rounded-3 py-4 px-3 px-md-4 mb-4 border-bottom border-success-subtle">
     <div class="col">
-        <p class="text-success fw-semibold">Store / Food listings</p>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a class="text-success fw-semibold" asp-controller="Store" asp-action="dashboard">Dashboard</a></li>
+                <li class="breadcrumb-item active text-success fw-semibold" aria-current="page">Food listings</li>
+            </ol>
+        </nav>
         <h1 class="fw-normal text-success-emphasis">Food listings</h1>
         <p class="text-secondary-emphasis">[Store Name] &middot; @DateTime.Now.ToString("dddd, dd MMM yyyy")</p>
     </div>

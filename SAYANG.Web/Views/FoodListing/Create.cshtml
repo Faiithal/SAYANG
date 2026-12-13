@@ -14,8 +14,14 @@
         });
 }
 
-<div class="bg-success-subtle text-sm-start rounded-3 py-4 px-3 px-md-4 mb-4 border-bottom border-success-subtle">
-    <p class="text-success fw-semibold">Dashboard / Food listings / Listing form</p>
+<div class="row bg-success-subtle text-sm-start rounded-3 py-4 px-3 px-md-4 mb-4 border-bottom border-success-subtle">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a class="text-success fw-semibold" asp-action="dashboard">Dashboard</a></li>
+            <li class="breadcrumb-item"><a class="text-success fw-semibold" asp-action="index">Food listings</a></li>
+            <li class="breadcrumb-item active text-success fw-semibold" aria-current="page">listing form</li>
+        </ol>
+    </nav>
     <h1 class="fw-normal text-success-emphasis">Add food listing</h1>
     <p class="text-secondary-emphasis">Keep your surplus food details clear, accurate, and ready for pickup.</p>
 </div>
