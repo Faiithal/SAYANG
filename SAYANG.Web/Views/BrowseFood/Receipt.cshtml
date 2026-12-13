@@ -1,0 +1,136 @@
+﻿@model SAYANG.Web.Models.Reservation
+
+@{
+    // Set the page title for the reservation receipt
+    ViewData["Title"] = "Reservation Receipt";
+    // Compute total saved compared to original price
+    var totalSaved = (Model.FoodListing.OriginalPrice - Model.FoodListing.DiscountedPrice) * Model.QuantityReserved;
+}
+
+@* Top confirmation banner with pickup code card *@
+<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3">
+    @* Checkmark icon *@
+    <div class="text-success mb-2" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+            <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05" />
+        </svg>
+    </div>
+
+    @* Confirmation heading and subtitle *@
+    <h1 class="display-6 fw-normal text-dark mb-1">Your meals are reserved!</h1>
+    <p class="text-secondary mb-3">
+        Thank you for giving good food a second chance. Pick up and pay at the restaurant.
+    </p>
+
+    @* Highlighted white card displaying the generated SYG-MMDD-NNN pickup code *@
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-3 p-md-4">
+            <div class="text-success small fw-semibold text-uppercase mb-1">
+                Your Pickup Code &middot; @Model.Status
+            </div>
+            <div class="display-6 text-success fw-normal mb-1">@Model.PickUpCode</div>
+            <p class="small text-muted mb-0">
+                Show this code at @Model.FoodListing.Store.Name. Pay &#8369;@Model.TotalAmount.ToString("N0") and collect
+                @Model.QuantityReserved @(Model.QuantityReserved == 1 ? "item" : "items").
+            </p>
+        </div>
+    </div>
+</div>
+
+@* Two-column receipt details *@
+<div class="row g-4 mb-4">
+    @* Left column: Item summary and payment reminder *@
+    <div class="col-lg-6">
+        <div class="card border shadow-none mb-3">
+            <div class="card-body p-4">
+                <div class="small text-muted mb-2">@Model.Status</div>
+                <h2 class="h5 fw-normal text-dark mb-1">@Model.FoodListing.FoodName</h2>
+                <p class="text-muted small mb-2">@Model.FoodListing.Store.Name</p>
+                <p class="small text-dark mb-0">
+                    @Model.QuantityReserved @(Model.QuantityReserved == 1 ? "item" : "items") &times; &#8369;@Model.FoodListing.DiscountedPrice.ToString("N0")
+                </p>
+            </div>
+            <div class="card-footer bg-white small text-muted">
+                &#8369;@totalSaved.ToString("N0") saved on your order
+            </div>
+        </div>
+
+        @* Pay-at-pickup notice *@
+        <div class="alert bg-success-subtle border border-success-subtle text-dark small mb-0" role="note">
+            No online charge. Pay &#8369;@Model.TotalAmount.ToString("N0") directly to the restaurant when you collect your items.
+        </div>
+    </div>
+
+    @* Right column: Recipient and pickup details card *@
+    <div class="col-lg-6">
+        <div class="card border shadow-none h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-normal text-dark mb-3">Recipient &amp; pickup details</h2>
+
+                @* Recipient contact details *@
+                <div class="mb-3">
+                    <div class="small text-muted">Recipient</div>
+                    <div class="small text-dark">@Model.RecipientName</div>
+                    <div class="small text-dark">Mobile: @Model.RecipientPhone</div>
+                    <div class="small text-dark">Email: @Model.RecipientEmail</div>
+                </div>
+
+                @* Reserved pickup date and daily window *@
+                <div class="mb-3">
+                    <div class="small text-muted">Reserved pickup</div>
+                    <div class="small text-dark">
+                        @Model.PickUpFrom.ToString("dd MMM yyyy") &middot;
+                        @Model.PickUpFrom.ToString("h:mm tt")&ndash;@Model.PickUpBy.ToString("h:mm tt")
+                    </div>
+                    <div class="small text-muted">
+                        Daily window: @Model.FoodListing.PickUpFrom.ToString("h:mm tt")&ndash;@Model.FoodListing.PickUpBy.ToString("h:mm tt") until expiry
+                    </div>
+                </div>
+
+                @* Store location *@
+                <div class="mb-3">
+                    <div class="small text-muted">Pickup location</div>
+                    <div class="small text-dark">@Model.FoodListing.Store.Name, @Model.FoodListing.Store.Address</div>
+                </div>
+
+                @* Total due and listing expiration *@
+                <div>
+                    <div class="small text-muted">Total due at pickup</div>
+                    <div class="small text-dark fw-semibold">&#8369;@Model.TotalAmount.ToString("N0") &middot; Pay in person</div>
+                    <div class="small text-muted">Expires @Model.FoodListing.ExpiryAt.ToString("dd MMM yyyy 'at' h:mm tt").</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Three-step pickup instructions *@
+<div class="pt-3 border-top">
+    <h2 class="h5 fw-normal text-dark mb-3">Ready for pickup?</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="small fw-semibold text-dark mb-1">01 &middot; Arrive on time</div>
+            <p class="small text-muted mb-0">Visit during your reserved pickup window.</p>
+        </div>
+        <div class="col-md-4">
+            <div class="small fw-semibold text-dark mb-1">02 &middot; Show your pickup code</div>
+            <p class="small text-muted mb-0">Have @Model.PickUpCode ready at the counter.</p>
+        </div>
+        <div class="col-md-4">
+            <div class="small fw-semibold text-dark mb-1">03 &middot; Pay and enjoy</div>
+            <p class="small text-muted mb-0">Pay &#8369;@Model.TotalAmount.ToString("N0") at the store and collect your food.</p>
+        </div>
+    </div>
+
+    @* Navigation button back to Browse Food *@
+    <div class="d-flex gap-2 mb-3">
+        <a asp-controller="BrowseFood" asp-action="Index" class="btn btn-success">
+            Browse more food
+        </a>
+    </div>
+
+    <p class="small text-muted mb-0">
+        Running late? Contact the restaurant using your confirmation details.
+    </p>
+</div>

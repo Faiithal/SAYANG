@@ -1,0 +1,216 @@
+﻿@model SAYANG.Web.Models.FoodListing
+
+@{
+    // Set the page title to the food listing name
+    ViewData["Title"] = Model.FoodName;
+    // Compute remaining stock and discount percentage
+    var remaining = Model.QuantityTotal - Model.QuantityReserved;
+    var discountPct = Model.OriginalPrice > 0
+        ? (int)Math.Round((Model.OriginalPrice - Model.DiscountedPrice) / Model.OriginalPrice * 100m, MidpointRounding.AwayFromZero)
+        : 0;
+}
+
+@* Top banner with breadcrumb navigation and listing title *@
+<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3">
+    @* Breadcrumb trail back to the Browse Food catalog *@
+    <nav aria-label="breadcrumb" class="mb-2">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <span class="text-success fw-semibold text-uppercase">Buyer Account</span>
+            </li>
+            <li class="breadcrumb-item">
+                <a asp-controller="BrowseFood" asp-action="Index" class="text-success text-decoration-none">Browse food</a>
+            </li>
+            <li class="breadcrumb-item text-success">@Model.Store.Name</li>
+            <li class="breadcrumb-item active text-success" aria-current="page">Food details</li>
+        </ol>
+    </nav>
+
+    @* Food listing name *@
+    <h1 class="display-6 fw-normal text-dark mb-1">@Model.FoodName</h1>
+    @* Store name and address *@
+    <p class="text-secondary mb-0">@Model.Store.Name &middot; @Model.Store.Address</p>
+</div>
+
+@* Two-column layout: Description/Allergens on the left, Pricing/Quantity selector on the right *@
+<div class="row g-4">
+    @* Left column: Food description and storage notes *@
+    <div class="col-lg-7">
+        <div class="card border shadow-none h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-normal text-dark mb-3">Still delicious. Just surplus.</h2>
+
+                @* Render description (which includes what's included and allergen notes) *@
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="text-secondary mb-4" style="white-space: pre-line;">@Model.Description</p>
+                }
+                else
+                {
+                    <p class="text-secondary mb-4">Fresh surplus food prepared by @Model.Store.Name.</p>
+                }
+
+                @* Standard food safety & storage reminder *@
+                <p class="text-muted small mb-0">
+                    Prepared today. Follow the restaurant's storage instructions and enjoy before the stated expiry.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    @* Right column: Price summary, pickup details, and quantity stepper form *@
+    <div class="col-lg-5">
+        @* Listing pricing and pickup schedule card *@
+        <div class="card border shadow-none mb-3">
+            <div class="card-body p-4">
+                @* Discounted unit price *@
+                <div class="fs-2 text-success fw-normal mb-1">
+                    &#8369;@Model.DiscountedPrice.ToString("N0")
+                </div>
+
+                @* Original price and discount percentage *@
+                <p class="text-muted small mb-1">
+                    Was <del>&#8369;@Model.OriginalPrice.ToString("N0")</del> per item &middot; @discountPct% off
+                </p>
+
+                @* Current available stock *@
+                <p class="small text-dark mb-3">
+                    @remaining available
+                </p>
+
+                @* Expiration timestamp *@
+                <div class="mb-3">
+                    <div class="small text-muted">Expires</div>
+                    <div class="small text-dark">@Model.ExpiryAt.ToString("dd MMM yyyy · h:mm tt")</div>
+                </div>
+
+                @* Daily pickup time window *@
+                <div class="mb-3">
+                    <div class="small text-muted">Daily pickup window</div>
+                    <div class="small text-dark">
+                        @Model.PickUpFrom.ToString("h:mm tt")&ndash;@Model.PickUpBy.ToString("h:mm tt") &middot; Until expiry
+                    </div>
+                </div>
+
+                @* Store pickup address *@
+                <div class="mb-3">
+                    <div class="small text-muted">Pickup location</div>
+                    <div class="small text-dark">@Model.Store.Name, @Model.Store.Address</div>
+                </div>
+
+                @* Pay-in-person note *@
+                <p class="small text-muted mb-0">Collect at the store and pay in person.</p>
+            </div>
+        </div>
+
+        @* Helper text above quantity selector *@
+        <p class="text-success small mb-3">
+            Reserve a quantity of this listing. Each reservation gets its own pickup code.
+        </p>
+
+        @* GET form that passes ListingId and chosen quantity to GET /BrowseFood/Reserve/:id *@
+        <form method="get"
+              asp-controller="BrowseFood"
+              asp-action="Reserve"
+              asp-route-id="@Model.ListingId">
+
+            @* Quantity stepper label *@
+            <label for="quantityInput" class="form-label small text-muted">Quantity</label>
+
+            @* Stepper buttons and numeric input *@
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <button type="button" id="qtyDecrease" class="btn btn-outline-success btn-sm px-3" aria-label="Decrease quantity">&minus;</button>
+                <input type="number"
+                       id="quantityInput"
+                       name="quantity"
+                       value="1"
+                       min="1"
+                       max="@remaining"
+                       data-unit-price="@Model.DiscountedPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                       class="form-control form-control-sm text-center"
+                       style="width: 72px;"
+                       readonly />
+                <button type="button" id="qtyIncrease" class="btn btn-outline-success btn-sm px-3" aria-label="Increase quantity">+</button>
+            </div>
+
+            @* Live calculated total *@
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="text-muted">Total</span>
+                <span id="totalPriceDisplay" class="fs-4 text-success fw-normal">&#8369;@Model.DiscountedPrice.ToString("N0")</span>
+            </div>
+
+            @* Primary reserve button leading to GET /BrowseFood/Reserve/:id?quantity=... *@
+            <button type="submit" class="btn btn-success w-100 py-2">
+                Reserve <span id="btnQuantityText">1</span>
+                <span id="btnUnitLabel">item</span>
+                &middot; &#8369;<span id="btnTotalText">@Model.DiscountedPrice.ToString("N0")</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+@* Bottom informational banner about surplus food and pickup-only policy *@
+<div class="alert bg-success-subtle border border-success-subtle text-dark small mt-4 mb-0" role="note">
+    Good to know: surplus is not expired food. Check the listed allergens and expiry before ordering. Pickup only; delivery is not available.
+</div>
+
+@section Scripts {
+    <script>
+        // Client-side quantity stepper logic to update the displayed total and button text
+        (function () {
+            const qtyInput = document.getElementById("quantityInput");
+            const decBtn = document.getElementById("qtyDecrease");
+            const incBtn = document.getElementById("qtyIncrease");
+            const totalDisplay = document.getElementById("totalPriceDisplay");
+            const btnQtyText = document.getElementById("btnQuantityText");
+            const btnUnitLabel = document.getElementById("btnUnitLabel");
+            const btnTotalText = document.getElementById("btnTotalText");
+
+            if (!(qtyInput instanceof HTMLInputElement) ||
+                !(decBtn instanceof HTMLButtonElement) ||
+                !(incBtn instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            const unitPrice = parseFloat(qtyInput.dataset.unitPrice || "0");
+            const maxQty = parseInt(qtyInput.max || "1", 10);
+
+            // Updates all total and quantity labels whenever the stepper changes
+            function updateDisplay(qty = 1) {
+                if (!(qtyInput instanceof HTMLInputElement) ||
+                    !(decBtn instanceof HTMLButtonElement) ||
+                    !(incBtn instanceof HTMLButtonElement) ||
+                    !totalDisplay || !btnQtyText || !btnUnitLabel || !btnTotalText) {
+                    return;
+                }
+
+                const clamped = Math.max(1, Math.min(maxQty, qty));
+                qtyInput.value = String(clamped);
+                const formattedTotal = Math.round(unitPrice * clamped).toLocaleString();
+                totalDisplay.textContent = "\u20B1" + formattedTotal;
+                btnQtyText.textContent = String(clamped);
+                btnUnitLabel.textContent = clamped === 1 ? "item" : "items";
+                btnTotalText.textContent = formattedTotal;
+                decBtn.disabled = clamped <= 1;
+                incBtn.disabled = clamped >= maxQty;
+            }
+
+            // Decrement button click handler
+            decBtn.addEventListener("click", function () {
+                if (qtyInput instanceof HTMLInputElement) {
+                    updateDisplay(parseInt(qtyInput.value, 10) - 1);
+                }
+            });
+
+            // Increment button click handler
+            incBtn.addEventListener("click", function () {
+                if (qtyInput instanceof HTMLInputElement) {
+                    updateDisplay(parseInt(qtyInput.value, 10) + 1);
+                }
+            });
+
+            // Initialize button disabled states on page load
+            updateDisplay(parseInt(qtyInput.value, 10));
+        })();
+    </script>
+}

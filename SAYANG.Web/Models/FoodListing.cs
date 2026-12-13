@@ -17,6 +17,7 @@ namespace SAYANG.Web.Models
         public string FoodName { get; set; } = string.Empty;
 
         [MaxLength(1000)]
+        [Required]
         public string Description { get; set; } = string.Empty;
 
         [Required, Range(1, int.MaxValue)]

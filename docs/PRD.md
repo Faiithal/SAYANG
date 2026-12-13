@@ -176,7 +176,7 @@ Full schema, keys, and data dictionary: [ERD.md](ERD.md).
 
 **Why `TimeOnly` on listings but `DateTime` on reservations.** A listing's pickup window repeats daily until expiry ("Every day" in the UI), so only the time of day is meaningful. A reservation stores the concrete date + time it was scheduled for.
 
-**Migration impact.** `InitialCreate` created the pickup columns as `datetime2`; `ChangePickUpByFrom` alters them to `time`, and `ChangeQuantityReserved` renames the quantity column. `Reservation.TotalAmount` is still declared `int` and must be changed to `decimal`.
+**Migration impact.** `InitialCreate` created the pickup columns as `datetime2`; `ChangePickUpByFrom` alters them to `time`, and `ChangeQuantityReserved` renames the quantity column. `AddCascadeDeleteToListingReservations` aligns the `Reservations → FoodListings` FK with the model's cascade delete. `Reservation.TotalAmount` is still declared `int` and must be changed to `decimal`.
 
 ### 8.2 `FoodListings` summary
 
@@ -201,7 +201,7 @@ Full schema, keys, and data dictionary: [ERD.md](ERD.md).
 | Column | Type | Constraints |
 |---|---|---|
 | `ReservationId` | int | PK, identity |
-| `ListingId` | int | FK → `FoodListings`, restrict delete |
+| `ListingId` | int | FK → `FoodListings`, cascade delete |
 | `BuyerId` | int | FK → `Buyers`, restrict delete |
 | `QuantityReserved` | int | required, ≥ 1 |
 | `TotalAmount` | decimal(10,2) | `= DiscountedPrice × QuantityReserved` (C# property must become `decimal`) |
@@ -230,7 +230,7 @@ Full schema, keys, and data dictionary: [ERD.md](ERD.md).
 - **BR-09** Pickup code: `SYG-` + MMDD + `-` + 3-digit sequence, unique, exactly 12 characters.
 - **BR-10** Transitions: `Pending → PickedUp` or `Pending → Cancelled`. There is no `Confirmed` state.
 - **BR-11** Cancelling a `Pending` reservation decrements `QuantityReserved` and restores availability (unless the listing is expired).
-- **BR-12** Stores may act only on their own listings/reservations. A listing with existing reservations cannot be hard-deleted; expire or cancel it instead.
+- **BR-12** Stores may act only on their own listings/reservations. A listing with **pending** reservations cannot be hard-deleted; the store must cancel those reservations first. Once every reservation is resolved (`Cancelled` or `PickedUp`), the listing may be deleted, and its reservation rows are removed with it (cascade). A listing-level expire/cancel action is out of scope for this release.
 - **BR-13** Emails are unique per role table. Guests must register/login to view details or reserve.
 - **BR-14** All timestamps use Philippine time (`DateTimeHelper.NowPh`).
 - **BR-15** The location shown to buyers is `Store.Address`; allergens and cuisine are free text in `Description`.

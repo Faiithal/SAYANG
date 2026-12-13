@@ -56,7 +56,7 @@ namespace SAYANG.Web.Data
                 .HasOne(r => r.FoodListing)
                 .WithMany(l => l.Reservations)
                 .HasForeignKey(r => r.ListingId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Configures the Buyers (one) to Reservations (many) relationship
             modelBuilder.Entity<Reservation>()
