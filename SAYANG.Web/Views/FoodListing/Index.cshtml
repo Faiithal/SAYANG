@@ -1,102 +1,289 @@
 @model IEnumerable<SAYANG.Web.Models.FoodListing>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Food listings";
+
+    var now = DateTimeHelper.NowPh;
+    var storeName = ViewData["StoreName"] as string ?? "Unknown Store";
+    var storeAddress = ViewData["StoreAddress"] as string ?? string.Empty;
+    var allListings = Model.ToList();
+    var activeListings = allListings
+        .Where(listing => listing.Status == ListingStatus.Available && now < listing.ExpiryAt)
+        .ToList();
+    var mealsAvailable = activeListings.Sum(listing => Math.Max(0, listing.QuantityTotal - listing.QuantityReserved));
+    var reservationsToday = allListings
+        .SelectMany(listing => listing.Reservations)
+        .Count(reservation => reservation.CreatedAt.Date == now.Date);
 }
 
-<h1>Index</h1>
+<div class="bg-success-subtle text-sm-start rounded-3 py-4 px-3 px-md-4 mb-4 border-bottom border-success-subtle">
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-lg">
+            <nav aria-label="breadcrumb" class="mb-2">
+                <ol class="breadcrumb small mb-0">
+                    @* The Store dashboard (#26) replaces this fallback once the store shell is merged. *@
+                    <li class="breadcrumb-item"><a class="text-success fw-semibold" asp-controller="Home" asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item active text-success fw-semibold" aria-current="page">Food listings</li>
+                </ol>
+            </nav>
+            <h1 class="display-6 fw-normal text-success-emphasis mb-1">Food listings</h1>
+            <p class="text-secondary-emphasis mb-0">
+                @storeName@(string.IsNullOrWhiteSpace(storeAddress) ? string.Empty : $" · {storeAddress}") &middot; @now.ToString("dddd, dd MMM yyyy")
+            </p>
+        </div>
+        <div class="col-12 col-lg-auto d-grid d-lg-block">
+            <a asp-action="Create" class="btn btn-success px-4">Add food listing</a>
+        </div>
+    </div>
+</div>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.StoreId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FoodName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.QuantityTotal)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.QuantityReserved)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.OriginalPrice)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.DiscountedPrice)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.PickUpFrom)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.PickUpBy)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Status)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ExpiryAt)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CreatedAt)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>
-                    @Html.DisplayFor(model => item.StoreId)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.FoodName)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Description)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.QuantityTotal)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.QuantityReserved)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.OriginalPrice)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.DiscountedPrice)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.PickUpFrom)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.PickUpBy)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Status)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.ExpiryAt)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.CreatedAt)
-                </td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@item.ListingId">Edit</a> |
-                    <a asp-action="Details" asp-route-id="@item.ListingId">Details</a> |
-                    <a asp-action="Delete" asp-route-id="@item.ListingId">Delete</a>
-                </td>
-            </tr>
+<div class="row row-cols-1 row-cols-sm-3 g-3 mb-5">
+    <div class="col">
+        <div class="card h-100 border-success-subtle">
+            <div class="card-body p-4">
+                <p class="small text-uppercase text-secondary-emphasis fw-semibold mb-2">Active food listing</p>
+                <p class="display-6 fw-normal text-success-emphasis mb-1">@activeListings.Count</p>
+                <p class="small text-secondary mb-0">Listings still open for pickup</p>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-success-subtle">
+            <div class="card-body p-4">
+                <p class="small text-uppercase text-secondary-emphasis fw-semibold mb-2">Meal still available</p>
+                <p class="display-6 fw-normal text-success-emphasis mb-1">@mealsAvailable</p>
+                <p class="small text-secondary mb-0">Meals not yet reserved</p>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-success-subtle">
+            <div class="card-body p-4">
+                <p class="small text-uppercase text-secondary-emphasis fw-semibold mb-2">Reservations today</p>
+                <p class="display-6 fw-normal text-success-emphasis mb-1">@reservationsToday</p>
+                <p class="small text-secondary mb-0">Reservations created today</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+}
+
+@if (allListings.Count == 0)
+{
+    <div class="card border-success-subtle text-center">
+        <div class="card-body py-5 px-3">
+            <div class="text-success mb-3" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M11 2a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zM5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z" />
+                    <path d="M8 5.5a.5.5 0 0 1 .5.5v1.5H10a.5.5 0 0 1 0 1H8.5V10a.5.5 0 0 1-1 0V8.5H6a.5.5 0 0 1 0-1h1.5V6a.5.5 0 0 1 .5-.5" />
+                </svg>
+            </div>
+            <h2 class="h4 fw-normal text-success-emphasis mb-2">No food listings yet</h2>
+            <p class="text-secondary mb-3">Add your first surplus listing so customers can reserve it before it expires.</p>
+            <a asp-action="Create" class="btn btn-success">Add food listing</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-2 mb-3">
+        <div>
+            <h2 class="h4 fw-normal mb-1">All food listings &middot; @allListings.Count</h2>
+            <p class="text-secondary mb-0">Complete list of food posted by @storeName</p>
+        </div>
+    </div>
+
+    <div class="d-lg-none">
+        <div class="row row-cols-1 g-3">
+            @foreach (var item in allListings)
+            {
+                var quantityAvailable = Math.Max(0, item.QuantityTotal - item.QuantityReserved);
+                var isExpired = now >= item.ExpiryAt;
+                var isSoldOut = item.Status == ListingStatus.SoldOut || quantityAvailable == 0;
+
+                <div class="col">
+                    <div class="card border-success-subtle h-100">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <h3 class="h6 mb-1">@item.FoodName</h3>
+                                    @if (isSoldOut)
+                                    {
+                                        <span class="badge text-bg-secondary">Sold out</span>
+                                    }
+                                    else if (isExpired)
+                                    {
+                                        <span class="badge text-bg-secondary">Expired</span>
+                                    }
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-semibold">&#8369;@item.DiscountedPrice.ToString("N2")</div>
+                                    @if (item.OriginalPrice > item.DiscountedPrice)
+                                    {
+                                        <div class="small text-secondary text-decoration-line-through">&#8369;@item.OriginalPrice.ToString("N2")</div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between border-bottom py-2 mt-2 small">
+                                <span class="text-secondary">Available</span>
+                                <span class="fw-semibold">@quantityAvailable of @item.QuantityTotal</span>
+                            </div>
+                            <div class="d-flex justify-content-between border-bottom py-2 small">
+                                <span class="text-secondary">Expires</span>
+                                <span class="text-end">@item.ExpiryAt.ToString("dd MMM yyyy") &middot; @item.ExpiryAt.ToString("hh:mm tt")</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 small">
+                                <span class="text-secondary">Daily pickup</span>
+                                <span>@item.PickUpFrom.ToString("hh:mm tt") &ndash; @item.PickUpBy.ToString("hh:mm tt")</span>
+                            </div>
+
+                            <div class="d-flex gap-2 mt-2">
+                                <a class="btn btn-sm btn-success flex-grow-1" asp-action="Edit" asp-route-id="@item.ListingId">Edit listing</a>
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@item.ListingId"
+                                   aria-label="View details for @item.FoodName" title="View details">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z" />
+                                        <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0" />
+                                    </svg>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                        data-bs-url="@Url.Action("Delete", new { id = item.ListingId })" data-bs-name="@item.FoodName"
+                                        aria-label="Delete @item.FoodName" title="Delete listing">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                        <path d="M2.5 1a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1H3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V4h.5a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zm3 4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5M8 5a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7A.5.5 0 0 1 8 5m3 .5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 1 0" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card border-success-subtle overflow-hidden d-none d-lg-block">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Food</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Available</th>
+                        <th scope="col">Expires</th>
+                        <th scope="col">Daily pickup window</th>
+                        <th scope="col" class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in allListings)
+                    {
+                        var quantityAvailable = Math.Max(0, item.QuantityTotal - item.QuantityReserved);
+                        var isExpired = now >= item.ExpiryAt;
+                        var isSoldOut = item.Status == ListingStatus.SoldOut || quantityAvailable == 0;
+
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.FoodName</div>
+                                @if (isSoldOut)
+                                {
+                                    <span class="badge text-bg-secondary mt-1">Sold out</span>
+                                }
+                                else if (isExpired)
+                                {
+                                    <span class="badge text-bg-secondary mt-1">Expired</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="fw-semibold">&#8369;@item.DiscountedPrice.ToString("N2")</span>
+                                @if (item.OriginalPrice > item.DiscountedPrice)
+                                {
+                                    <span class="d-block small text-secondary text-decoration-line-through">&#8369;@item.OriginalPrice.ToString("N2")</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @(quantityAvailable > 0 ? "text-bg-success" : "text-bg-secondary")">@quantityAvailable</span>
+                                <span class="d-block small text-secondary">of @item.QuantityTotal</span>
+                            </td>
+                            <td>
+                                <span class="text-nowrap">@item.ExpiryAt.ToString("dd MMM yyyy")</span>
+                                <span class="d-block small text-secondary">@item.ExpiryAt.ToString("hh:mm tt")</span>
+                            </td>
+                            <td class="text-nowrap">
+                                @item.PickUpFrom.ToString("hh:mm tt") &ndash; @item.PickUpBy.ToString("hh:mm tt")
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-2">
+                                    <a class="btn btn-sm btn-outline-success" asp-action="Edit" asp-route-id="@item.ListingId">Edit listing</a>
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@item.ListingId"
+                                       aria-label="View details for @item.FoodName" title="View details">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                            <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z" />
+                                            <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0" />
+                                        </svg>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                            data-bs-url="@Url.Action("Delete", new { id = item.ListingId })" data-bs-name="@item.FoodName"
+                                            aria-label="Delete @item.FoodName" title="Delete listing">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                            <path d="M2.5 1a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1H3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V4h.5a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zm3 4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5M8 5a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7A.5.5 0 0 1 8 5m3 .5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 1 0" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p class="small text-secondary mt-3 mb-0">
+        Available stock excludes reserved meals. Match the pickup code, collect payment, hand over food, then mark the reservation as picked up.
+    </p>
+}
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="deleteModalLabel">Delete food listing</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-success" data-bs-dismiss="modal">Keep listing</button>
+                    <button type="submit" class="btn btn-danger">Delete listing</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const deleteModal = document.getElementById('deleteModal');
+
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', event => {
+                const button = event.relatedTarget;
+                const deleteUrl = button.getAttribute('data-bs-url');
+                const foodName = button.getAttribute('data-bs-name');
+                const form = deleteModal.querySelector('form');
+                const modalBody = deleteModal.querySelector('.modal-body');
+
+                modalBody.textContent = 'Are you sure you want to delete the listing "' + foodName + '"? This action cannot be undone.';
+
+                if (form) {
+                    form.setAttribute('action', deleteUrl);
+                }
+            });
         }
-    </tbody>
-</table>
+    </script>
+}
