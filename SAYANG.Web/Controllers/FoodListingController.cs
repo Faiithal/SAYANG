@@ -28,6 +28,8 @@ namespace SAYANG.Web.Controllers
                 return NotFound();
             }
 
+            ViewData["StoreName"] = _db.Stores.Find(id)?.Name ?? "Unknown Store";
+
             IEnumerable<FoodListing> objFoodListings = _db.FoodListings.Where(f => f.StoreId == id).ToList();
             return View(objFoodListings);
         }
@@ -203,6 +205,8 @@ namespace SAYANG.Web.Controllers
                 int storeId = 1;
 
                 IEnumerable<FoodListing> objFoodListings = _db.FoodListings.Where(f => f.StoreId == storeId).ToList();
+
+                ViewData["StoreName"] = _db.Stores.Find(id)?.Name ?? "Unknown Store";
 
                 return View("Index", objFoodListings);
             }

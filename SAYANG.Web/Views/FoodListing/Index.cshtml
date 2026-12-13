@@ -15,7 +15,7 @@
             </ol>
         </nav>
         <h1 class="fw-normal text-success-emphasis">Food listings</h1>
-        <p class="text-secondary-emphasis">[Store Name] &middot; @DateTime.Now.ToString("dddd, dd MMM yyyy")</p>
+        <p class="text-secondary-emphasis">@ViewBag.StoreName &middot; @DateTime.Now.ToString("dddd, dd MMM yyyy")</p>
     </div>
     <div class="col-auto d-inline-flex align-items-center">
         <a asp-action="Create" class="btn btn-success">Add food listing</a>
@@ -45,73 +45,79 @@
 
 <div>
     <h2 class="fw-normal">All food listings &middot; @Model.Count()</h2>
-    <p>Complete list of food posted by [Store Name]</p>
+    <p>Complete list of food posted by @ViewBag.StoreName</p>
     
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     
-    <table class="table">
-        <thead>
-            <tr>
-                <th>
-                    Food
-                </th>
-                <th>
-                    Price
-                </th>
-                <th>
-                    Available
-                </th>
-                <th>
-                    Expires
-                </th>
-                <th>
-                    Daily pickup window
-                </th>
-                <th>
-                    Action
-                </th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                var quantityAvailable = item.QuantityTotal - item.QuantityReserved;
-
+    @if (Model.Count() == 0)
+    {
+        <p>No food listings found. Click "Add food listing" to create a new listing.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>
+                        Food
+                    </th>
+                    <th>
+                        Price
+                    </th>
+                    <th>
+                        Available
+                    </th>
+                    <th>
+                        Expires
+                    </th>
+                    <th>
+                        Daily pickup window
+                    </th>
+                    <th>
+                        Action
+                    </th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
                 {
-                    <tr>
-                        <td>
-                            @Html.DisplayFor(model => item.FoodName)
-                        </td>
-                        <td>
-                            ₱@Html.DisplayFor(model => item.DiscountedPrice)
-                        </td>
-                        <td>
-                            @quantityAvailable
-                        </td>
-                        <td>
-                            @Html.DisplayFor(model => item.ExpiryAt)
-                        </td>
-                        <td>
-                            @Html.DisplayFor(model => item.PickUpFrom) - @Html.DisplayFor(model => item.PickUpBy)
-                        </td>
+                    var quantityAvailable = item.QuantityTotal - item.QuantityReserved;
 
-                        <td class="d-flex">
-                            <a class="flex-grow-1 btn btn-outline-success" asp-action="Edit" asp-route-id="@item.ListingId">Edit</a> |
-                            @* <a asp-action="Details" asp-route-id="@item.ListingId">Details</a> | *@
-                            <a class="btn btn-outline-danger d-flex justify-content-center align-items-center" data-bs-toggle="modal" data-bs-target="#deleteModal" data-bs-url="@Url.Action("Delete", new { id = item.ListingId })">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash-fill" viewBox="0 0 16 16">
-                                    <path d="M2.5 1a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1H3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V4h.5a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zm3 4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5M8 5a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7A.5.5 0 0 1 8 5m3 .5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 1 0" />
-                                </svg>
-                            </a>
-                        </td>
-                    </tr>
+                    {
+                        <tr>
+                            <td>
+                                @Html.DisplayFor(model => item.FoodName)
+                            </td>
+                            <td>
+                                ₱@Html.DisplayFor(model => item.DiscountedPrice)
+                            </td>
+                            <td>
+                                @quantityAvailable
+                            </td>
+                            <td>
+                                @Html.DisplayFor(model => item.ExpiryAt)
+                            </td>
+                            <td>
+                                @Html.DisplayFor(model => item.PickUpFrom) - @Html.DisplayFor(model => item.PickUpBy)
+                            </td>
+
+                            <td class="d-flex">
+                                <a class="flex-grow-1 btn btn-outline-success" asp-action="Edit" asp-route-id="@item.ListingId">Edit</a> |
+                                @* <a asp-action="Details" asp-route-id="@item.ListingId">Details</a> | *@
+                                <a class="btn btn-outline-danger d-flex justify-content-center align-items-center" data-bs-toggle="modal" data-bs-target="#deleteModal" data-bs-url="@Url.Action("Delete", new { id = item.ListingId })" data-bs-name="@item.FoodName">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash-fill" viewBox="0 0 16 16">
+                                        <path d="M2.5 1a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1H3v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V4h.5a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zm3 4a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 .5-.5M8 5a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-1 0v-7A.5.5 0 0 1 8 5m3 .5v7a.5.5 0 0 1-1 0v-7a.5.5 0 0 1 1 0" />
+                                    </svg>
+                                </a>
+                            </td>
+                        </tr>
+                    }
                 }
-            }
-        </tbody>
-    </table>
-
-    <p>Available stock excludes reserved meals. Match the pickup code, collect payment, hand over food, then mark Picked-up.</p>
+            </tbody>
+        </table>
+    }
+    <p class="text-secondary">Available stock excludes reserved meals. Match the pickup code, collect payment, hand over food, then mark Picked-up.</p>
 </div>
 
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
@@ -124,7 +130,6 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    Are you sure you want to delete this listing? This action cannot be undone.
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-success" data-bs-dismiss="modal">Close</button>
@@ -144,7 +149,11 @@
             const button = event.relatedTarget;
             const routeList = button.getAttribute('data-bs-url');
             const form = deleteModal.querySelector('form');
-            
+
+            const modalBody = deleteModal.querySelector('.modal-body');
+
+            modalBody.textContent = 'Are you sure you want to delete the listing "' + button.getAttribute('data-bs-name') + '"? This action cannot be undone.';
+
             if (form) {
                 form.setAttribute('action', routeList);
             }
