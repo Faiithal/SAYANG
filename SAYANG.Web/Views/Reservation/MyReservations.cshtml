@@ -71,9 +71,9 @@ else
         };
         var amountLine = reservation.Status switch
         {
-            ReservationStatus.Pending => $"&#8369;{reservation.TotalAmount:N0} due at pickup",
-            ReservationStatus.Cancelled => "Cancelled &middot; No payment due",
-            _ => $"&#8369;{reservation.TotalAmount:N0} paid in person"
+            ReservationStatus.Pending => $"₱{reservation.TotalAmount:N0} due at pickup",
+            ReservationStatus.Cancelled => "Cancelled · No payment due",
+            _ => $"₱{reservation.TotalAmount:N0} paid in person"
         };
 
         <div class="mb-3">
