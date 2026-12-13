@@ -28,9 +28,15 @@ namespace SAYANG.Web.Controllers
                 return NotFound();
             }
 
-            ViewData["StoreName"] = _db.Stores.Find(id)?.Name ?? "Unknown Store";
+            var store = _db.Stores.Find(id);
+            ViewData["StoreName"] = store?.Name ?? "Unknown Store";
+            ViewData["StoreAddress"] = store?.Address ?? string.Empty;
 
-            IEnumerable<FoodListing> objFoodListings = _db.FoodListings.Where(f => f.StoreId == id).ToList();
+            IEnumerable<FoodListing> objFoodListings = _db.FoodListings
+                .Include(f => f.Reservations)
+                .Where(f => f.StoreId == id)
+                .OrderBy(f => f.ExpiryAt)
+                .ToList();
             return View(objFoodListings);
         }
 
@@ -44,7 +50,10 @@ namespace SAYANG.Web.Controllers
                 return NotFound();
             }
 
-            var obj = _db.FoodListings.Find(id);
+            var obj = _db.FoodListings
+                .Include(f => f.Store)
+                .Include(f => f.Reservations)
+                .FirstOrDefault(f => f.ListingId == id);
 
             if (obj == null)
             {
@@ -200,13 +209,17 @@ namespace SAYANG.Web.Controllers
 
             if (obj.Reservations.Any(r => r.Status == ReservationStatus.Pending))
             {
-                ModelState.AddModelError(string.Empty, $"The following listing, {obj.FoodName} has pending reservations. Cancel them before deleting the listing.");
-                // MOCK DATA
-                int storeId = 1;
+                ModelState.AddModelError(string.Empty, $"The listing \"{obj.FoodName}\" has pending reservations. Cancel them before deleting the listing.");
 
-                IEnumerable<FoodListing> objFoodListings = _db.FoodListings.Where(f => f.StoreId == storeId).ToList();
+                var store = _db.Stores.Find(obj.StoreId);
+                ViewData["StoreName"] = store?.Name ?? "Unknown Store";
+                ViewData["StoreAddress"] = store?.Address ?? string.Empty;
 
-                ViewData["StoreName"] = _db.Stores.Find(id)?.Name ?? "Unknown Store";
+                IEnumerable<FoodListing> objFoodListings = _db.FoodListings
+                    .Include(f => f.Reservations)
+                    .Where(f => f.StoreId == obj.StoreId)
+                    .OrderBy(f => f.ExpiryAt)
+                    .ToList();
 
                 return View("Index", objFoodListings);
             }
