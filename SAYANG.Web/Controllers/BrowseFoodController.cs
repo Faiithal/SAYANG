@@ -1,13 +1,15 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Diagnostics;
-using System.Globalization;
-using System.Security.Cryptography;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
-using Microsoft.AspNetCore.Authorization;
+using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Security.Claims;
+
 
 namespace SAYANG.Web.Controllers
 {
@@ -16,12 +18,6 @@ namespace SAYANG.Web.Controllers
     // Controller responsible for the buyer-facing food browsing, details, reservation checkout, and receipt workflow
     public class BrowseFoodController : Controller
     {
-        // =====================================================================
-        // TEMPORARY MOCK DATA: Hardcoded buyer ID until authentication is implemented.
-        // Delete this constant and EnsureDummyBuyerAsync() after testing / auth setup.
-        // =====================================================================
-        private const int MockBuyerId = 1;
-
         // Database context injected via constructor dependency injection
         private readonly ApplicationDbContext _db;
 
@@ -88,6 +84,12 @@ namespace SAYANG.Web.Controllers
                 return BadRequestError("Invalid food listing ID.");
             }
 
+            // The buyer comes from the cookie claim, not a hardcoded id
+            if (!TryGetBuyerId(out var buyerId))
+            {
+                return Forbid();
+            }
+
             var nowPh = DateTimeHelper.NowPh;
 
             // Load the listing only if it is still Available, has stock, and has not expired
@@ -118,8 +120,15 @@ namespace SAYANG.Web.Controllers
                 return NotFoundError("This food listing is no longer available.");
             }
 
-            // Ensure the dummy buyer record exists and pre-fill recipient details
-            var buyer = await EnsureDummyBuyerAsync();
+            // Pre-fill the recipient form from the signed-in buyer's account
+            var buyer = await _db.Buyers.AsNoTracking().FirstOrDefaultAsync(b => b.BuyerId == buyerId);
+
+            ViewBag.QuantityReserved = quantity;
+            ViewBag.AvailablePickupDates = availableDates;
+            ViewBag.SelectedPickupDate = availableDates[0].Value;
+            ViewBag.RecipientName = buyer?.Name ?? string.Empty;
+            ViewBag.RecipientPhone = string.Empty;
+            ViewBag.RecipientEmail = buyer?.Email ?? string.Empty;
 
             // Pass UI/form state via ViewBag since we are not using a ViewModel
             ViewBag.QuantityReserved = quantity;
@@ -153,6 +162,11 @@ namespace SAYANG.Web.Controllers
             }
 
             var nowPh = DateTimeHelper.NowPh;
+
+            if (!TryGetBuyerId(out var buyerId))
+            {
+                return Forbid();
+            }
 
             // Start a database transaction that use Serializable isolation to prevent concurrent over-reservation of the last items
             await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
@@ -235,9 +249,6 @@ namespace SAYANG.Web.Controllers
                 return View(listing);
             }
 
-            // Retrieve (or seed) the hardcoded dummy buyer ID until authentication is implemented
-            var buyer = await EnsureDummyBuyerAsync();
-
             // Combine the selected pickup date with the listing's daily pickup start and end times
             var pickUpFrom = parsedPickupDate.ToDateTime(listing.PickUpFrom);
             var pickUpBy = listing.PickUpBy <= listing.PickUpFrom
@@ -273,7 +284,7 @@ namespace SAYANG.Web.Controllers
             var reservation = new Reservation
             {
                 ListingId = listing.ListingId,
-                BuyerId = buyer.BuyerId,
+                BuyerId = buyerId,
                 QuantityReserved = quantityReserved,
                 TotalAmount = listing.DiscountedPrice * quantityReserved,
                 PickUpCode = pickUpCode,
@@ -308,15 +319,17 @@ namespace SAYANG.Web.Controllers
                 return NotFoundError("Invalid reservation ID.");
             }
 
-            // Ensure dummy buyer exists to scope the receipt lookup to the current buyer
-            var buyer = await EnsureDummyBuyerAsync();
+            // Scope the receipt lookup to the signed-in buyer
+            if (!TryGetBuyerId(out var buyerId))
+            {
+                return Forbid();
+            }
 
-            // Load the reservation with its associated FoodListing and Store
             var reservation = await _db.Reservations
                 .AsNoTracking()
                 .Include(r => r.FoodListing)
                 .ThenInclude(l => l.Store)
-                .FirstOrDefaultAsync(r => r.ReservationId == id && r.BuyerId == buyer.BuyerId);
+                .FirstOrDefaultAsync(r => r.ReservationId == id && r.BuyerId == buyerId);
 
             // Return 404 error page if the reservation does not exist
             if (reservation == null)
@@ -425,41 +438,9 @@ namespace SAYANG.Web.Controllers
             return available[RandomNumberGenerator.GetInt32(available.Count)];
         }
 
-        // =====================================================================
-        // TEMPORARY MOCK BUYER SEEDER:
-        // Creates a dummy Buyer record in the database if none exists so testing works out-of-the-box.
-        // Delete this method once real Buyer authentication is implemented.
-        // =====================================================================
-        private async Task<Buyer> EnsureDummyBuyerAsync()
-        {
-            // First try to locate the hardcoded MockBuyerId (1)
-            var buyer = await _db.Buyers.FirstOrDefaultAsync(b => b.BuyerId == MockBuyerId);
-            if (buyer != null)
-            {
-                return buyer;
-            }
-
-            // Otherwise check if any buyer exists in the table
-            buyer = await _db.Buyers.OrderBy(b => b.BuyerId).FirstOrDefaultAsync();
-            if (buyer != null)
-            {
-                return buyer;
-            }
-
-            // Create and save a dummy buyer record for testing
-            buyer = new Buyer
-            {
-                Name = "Ana Santos",
-                Email = "ana@example.com",
-                Password = "DummyPassword123!",
-                CreatedAt = DateTimeHelper.NowPh
-            };
-
-            _db.Buyers.Add(buyer);
-            await _db.SaveChangesAsync();
-
-            return buyer;
-        }
+        // Reads the buyer id claim; false when the cookie carries no usable id
+        private bool TryGetBuyerId(out int buyerId) =>
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out buyerId);
 
         // Returns a 400 Bad Request status with the shared Error view
         private IActionResult BadRequestError(string message)

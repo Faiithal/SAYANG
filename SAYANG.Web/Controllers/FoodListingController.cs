@@ -1,16 +1,17 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
-using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace SAYANG.Web.Controllers
 {
     // Login required (role gating deferred)
-    [Authorize]
+    [Authorize(Roles = "Store")]
     public class FoodListingController : Controller
     {
         private readonly ApplicationDbContext _db;
@@ -56,8 +57,11 @@ namespace SAYANG.Web.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Create(FoodListing obj)
         {
-            // MOCK DATA: Assume the StoreId is 2 for now, but in a real application, you would get this from the logged-in 
-            int storeId = 1; // Replace with actual logic to get the StoreId from the logged-in user
+            // The store id comes from the signed-in store's claim, never the form or a constant
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var storeId))
+            {
+                return Forbid();
+            }
 
             obj.StoreId = storeId;
             obj.Status = ListingStatus.Available; // Set Status to Available
