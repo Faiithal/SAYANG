@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207104510_ChangeQuantityReserved";
+    public override string LastMigrationId => "20261213120000_AddCascadeDeleteToListingReservations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -233,7 +233,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("SAYANG.Web.Models.FoodListing", "FoodListing")
                     .WithMany("Reservations")
                     .HasForeignKey("ListingId")
-                    .OnDelete(DeleteBehavior.Restrict)
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.Navigation("Buyer");
