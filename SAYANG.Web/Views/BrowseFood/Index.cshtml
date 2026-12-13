@@ -1,0 +1,107 @@
+﻿@model List<SAYANG.Web.Models.FoodListing>
+
+@{
+    // Set the browser tab title for the Browse Food catalog page
+    ViewData["Title"] = "Browse Food";
+    // Group available FoodListing records by their Store
+    var storeGroups = Model.GroupBy(l => l.Store).ToList();
+}
+
+@* Top hero banner using Bootstrap v5 subtle green color kit *@
+<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3">
+    @* Buyer mode indicator label *@
+    <p class="text-success small fw-semibold text-uppercase mb-1">
+        Buyer Account Only &middot; Browse Food
+    </p>
+    @* Main page heading *@
+    <h1 class="display-6 fw-normal text-dark mb-2">Good food, not gone to waste.</h1>
+    @* Supporting instructions for the buyer *@
+    <p class="text-secondary mb-0">
+        Choose a store's listing, reserve a quantity, then show your pickup code and pay at the store.
+    </p>
+</div>
+
+@if (!storeGroups.Any())
+{
+    @* Empty state displayed when no available, non-expired listings exist *@
+    <div class="alert alert-light border text-center py-5" role="status">
+        <h2 class="h5 fw-normal text-dark mb-2">No surplus food listings available right now</h2>
+        <p class="text-muted mb-0">Please check back later for new listings from partner stores.</p>
+    </div>
+}
+else
+{
+    @* Two-column responsive grid grouping food listings by store *@
+    <div class="row row-cols-1 row-cols-md-2 g-4">
+        @foreach (var storeGroup in storeGroups)
+        {
+            var store = storeGroup.Key;
+            var count = storeGroup.Count();
+
+            @* Column container for a single store and its available listings *@
+            <div class="col">
+                @* Store header displaying store name, address, and active listing count *@
+                <div class="mb-3">
+                    <h2 class="h5 fw-normal text-dark mb-0">@store.Name</h2>
+                    <p class="text-muted small mb-0">
+                        @store.Address &middot; @count @(count == 1 ? "listing" : "listings")
+                    </p>
+                </div>
+
+                @* Render a Bootstrap card for each available food listing in this store *@
+                @foreach (var item in storeGroup)
+                {
+                    // Compute discount percentage and remaining stock for display
+                    var discountPct = item.OriginalPrice > 0
+                        ? (int)Math.Round((item.OriginalPrice - item.DiscountedPrice) / item.OriginalPrice * 100m, MidpointRounding.AwayFromZero)
+                        : 0;
+                    var remaining = item.QuantityTotal - item.QuantityReserved;
+
+                    <div class="card border shadow-none mb-3">
+                        <div class="card-body">
+                            @* Food listing title and store sub-label *@
+                            <h3 class="h6 fw-normal text-dark mb-1">@item.FoodName</h3>
+                            <p class="text-muted small mb-2">@store.Name</p>
+
+                            @* Discounted price in Bootstrap success green alongside crossed-out original price *@
+                            <div class="mb-1">
+                                <span class="text-success fw-semibold fs-5">&#8369;@item.DiscountedPrice.ToString("N0")</span>
+                                <span class="text-muted small ms-2">
+                                    Was <del>&#8369;@item.OriginalPrice.ToString("N0")</del>
+                                </span>
+                            </div>
+
+                            @* Discount percentage and remaining quantity available *@
+                            <p class="small text-dark mb-1">
+                                @discountPct% off &middot; @remaining available
+                            </p>
+
+                            @* Listing expiration date and time *@
+                            <p class="small text-muted mb-3">
+                                Expires @item.ExpiryAt.ToString("dd MMM yyyy · h:mm tt")
+                            </p>
+
+                            @* Action button linking to GET /BrowseFood/Details/:id *@
+                            <a asp-controller="BrowseFood"
+                               asp-action="Details"
+                               asp-route-id="@item.ListingId"
+                               class="btn btn-outline-success btn-sm">
+                                View food
+                            </a>
+                        </div>
+
+                        @* Card footer showing the daily pickup time window *@
+                        <div class="card-footer bg-light text-muted small">
+                            Daily pickup &middot; @item.PickUpFrom.ToString("h:mm tt")&ndash;@item.PickUpBy.ToString("h:mm tt")
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    @* Footer note explaining single-listing reservation behavior *@
+    <p class="text-muted small mt-3 mb-0">
+        One listing per reservation, with its own pickup code. Confirming a reservation reduces the quantity available.
+    </p>
+}

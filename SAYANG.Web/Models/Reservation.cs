@@ -19,7 +19,7 @@ namespace SAYANG.Web.Models
         public int QuantityReserved { get; set; }
 
         [Required, Column(TypeName = "decimal(10,2)"), Range(0.00, 9999999999.99)]
-        public int TotalAmount { get; set; }
+        public decimal TotalAmount { get; set; }
 
         [Required, MaxLength(12)]
         public string PickUpCode { get; set; } = string.Empty;

@@ -1,0 +1,205 @@
+﻿@model SAYANG.Web.Models.FoodListing
+
+@{
+    // Set the page title for the reservation checkout page
+    ViewData["Title"] = "Reservation Checkout";
+
+    // Read form values and dropdown options passed via ViewBag
+    int quantityReserved = ViewBag.QuantityReserved;
+    var availableDates = ViewBag.AvailablePickupDates as List<SelectListItem> ?? new();
+    string selectedPickupDate = ViewBag.SelectedPickupDate as string ?? string.Empty;
+    string recipientName = ViewBag.RecipientName as string ?? string.Empty;
+    string recipientPhone = ViewBag.RecipientPhone as string ?? string.Empty;
+    string recipientEmail = ViewBag.RecipientEmail as string ?? string.Empty;
+
+    // Calculate discount percentage, original subtotal, discount savings, and total due at pickup
+    var discountPct = Model.OriginalPrice > 0
+        ? (int)Math.Round((Model.OriginalPrice - Model.DiscountedPrice) / Model.OriginalPrice * 100m, MidpointRounding.AwayFromZero)
+        : 0;
+    var originalSubtotal = Model.OriginalPrice * quantityReserved;
+    var totalDue = Model.DiscountedPrice * quantityReserved;
+    var totalSaved = originalSubtotal - totalDue;
+}
+
+@* Top header banner matching the Bootstrap v5 subtle green theme *@
+<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3 d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="display-6 fw-normal text-dark mb-1">Reservation checkout</h1>
+        <p class="text-secondary mb-0">Reserve this listing now. Get a pickup code, then pay at the store.</p>
+    </div>
+    @* Verification shield icon using Bootstrap success color *@
+    <div class="text-success d-none d-sm-block" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M5.338 1.59a61 61 0 0 0-2.837.856.48.48 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.7 10.7 0 0 0 2.287 2.233c.346.244.652.42.893.533q.18.085.293.118a1 1 0 0 0 .101.025 1 1 0 0 0 .1-.025q.114-.034.294-.118c.24-.113.547-.29.893-.533a10.7 10.7 0 0 0 2.287-2.233c1.527-1.997 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524zM5.072.56C6.157.265 7.31 0 8 0s1.843.265 2.928.56c1.11.3 2.229.655 2.887.87a1.54 1.54 0 0 1 1.044 1.262c.596 4.477-.787 7.795-2.465 9.99a11.8 11.8 0 0 1-2.517 2.453 7 7 0 0 1-1.048.625c-.28.132-.581.24-.829.24s-.548-.108-.829-.24a7 7 0 0 1-1.048-.625 11.8 11.8 0 0 1-2.517-2.453C1.928 10.487.545 7.169 1.141 2.692A1.54 1.54 0 0 1 2.185 1.43 63 63 0 0 1 5.072.56" />
+            <path d="M10.854 5.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793l2.646-2.647a.5.5 0 0 1 .708 0" />
+        </svg>
+    </div>
+</div>
+
+@* Form posting to POST /BrowseFood/Reserve/:id *@
+<form method="post"
+      asp-controller="BrowseFood"
+      asp-action="Reserve"
+      asp-route-id="@Model.ListingId">
+
+    @* Anti-forgery token for CSRF protection *@
+    @Html.AntiForgeryToken()
+
+    @* Hidden field preserving QuantityReserved across POST *@
+    <input type="hidden" name="quantityReserved" value="@quantityReserved" />
+
+    @* Display validation summary if any server-side validation failed *@
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <div class="row g-4">
+        @* Left column: Recipient details form, pickup date dropdown, and pay-at-pickup confirmation *@
+        <div class="col-lg-7">
+            @* Recipient Details Section *@
+            <h2 class="h5 fw-normal text-dark mb-1">Recipient details</h2>
+            <p class="text-muted small mb-3">
+                The recipient can be you or someone else. These details are saved with this reservation.
+            </p>
+
+            @* Recipient full name input *@
+            <div class="mb-3">
+                <label for="recipientName" class="form-label small text-muted">Recipient name</label>
+                <input type="text"
+                       id="recipientName"
+                       name="recipientName"
+                       value="@recipientName"
+                       maxlength="100"
+                       required
+                       class="form-control"
+                       placeholder="Name of the person collecting" />
+                @Html.ValidationMessage("recipientName", new { @class = "text-danger small" })
+            </div>
+
+            @* Recipient mobile number input *@
+            <div class="mb-3">
+                <label for="recipientPhone" class="form-label small text-muted">Recipient mobile number</label>
+                <input type="tel"
+                       id="recipientPhone"
+                       name="recipientPhone"
+                       value="@recipientPhone"
+                       maxlength="13"
+                       required
+                       class="form-control"
+                       placeholder="+63XX XXXX XXXX" />
+                @Html.ValidationMessage("recipientPhone", new { @class = "text-danger small" })
+            </div>
+
+            @* Recipient email address input *@
+            <div class="mb-4">
+                <label for="recipientEmail" class="form-label small text-muted">Recipient email address</label>
+                <input type="email"
+                       id="recipientEmail"
+                       name="recipientEmail"
+                       value="@recipientEmail"
+                       required
+                       class="form-control"
+                       placeholder="you@example.com" />
+                @Html.ValidationMessage("recipientEmail", new { @class = "text-danger small" })
+            </div>
+
+            @* Pickup Date Selection Section *@
+            <h2 class="h5 fw-normal text-dark mb-1">Pick up your rescue</h2>
+            <p class="text-muted small mb-3">@Model.Store.Name &middot; @Model.Store.Address</p>
+
+            <div class="mb-4">
+                <label for="selectedPickupDate" class="form-label small text-muted">Pickup for this reservation</label>
+                <select id="selectedPickupDate" name="selectedPickupDate" class="form-select" required>
+                    @foreach (var opt in availableDates)
+                    {
+                        <option value="@opt.Value" selected="@(opt.Value == selectedPickupDate)">@opt.Text</option>
+                    }
+                </select>
+                @Html.ValidationMessage("selectedPickupDate", new { @class = "text-danger small" })
+                <div class="form-text">
+                    Daily pickup: @Model.PickUpFrom.ToString("h:mm tt")&ndash;@Model.PickUpBy.ToString("h:mm tt")
+                    until expiry on @Model.ExpiryAt.ToString("dd MMM yyyy 'at' h:mm tt"). Your reservation uses the day selected above.
+                </div>
+            </div>
+
+            @* Payment Method Section (Pay at pickup only) *@
+            <h2 class="h5 fw-normal text-dark mb-2">Pay when you pick up</h2>
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="paymentMethod" id="payAtPickupRadio" checked disabled />
+                <label class="form-check-label fw-semibold text-dark" for="payAtPickupRadio">
+                    Pay at pickup
+                </label>
+            </div>
+            <p class="text-muted small mb-0">
+                No online charge. Settle &#8369;@totalDue.ToString("N0") directly with the restaurant when you collect your items.
+            </p>
+        </div>
+
+        @* Right column: Reservation summary card, savings banner, and Confirm/Back buttons *@
+        <div class="col-lg-5">
+            <div class="card border shadow-none mb-3">
+                <div class="card-body">
+                    <h2 class="h6 fw-normal text-dark mb-1">Reservation summary</h2>
+                    <p class="text-muted small mb-3">
+                        @Model.Store.Name &middot; @quantityReserved @(quantityReserved == 1 ? "item" : "items")
+                    </p>
+
+                    @* Line item summary *@
+                    <div class="mb-3 pb-3 border-bottom">
+                        <div class="small text-dark">@quantityReserved &times; @Model.FoodName</div>
+                        <div class="small text-muted">&#8369;@Model.DiscountedPrice.ToString("N0") each</div>
+                    </div>
+
+                    @* Price breakdown *@
+                    <div class="small text-muted mb-2 pb-2 border-bottom">
+                        Original subtotal: &#8369;@originalSubtotal.ToString("N0")
+                    </div>
+                    <div class="small text-muted mb-2 pb-2 border-bottom">
+                        Surplus discount (@discountPct%): &minus;&#8369;@totalSaved.ToString("N0")
+                    </div>
+                    <div class="small text-muted">
+                        Restaurant pickup: Free
+                    </div>
+                </div>
+
+                @* Card footer reminding buyer of amount due at pickup *@
+                <div class="card-footer bg-light small text-muted">
+                    Pay &#8369;@totalDue.ToString("N0") at pickup
+                </div>
+            </div>
+
+            @* Total due row *@
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="fw-semibold text-dark">Total due at pickup</span>
+                <span class="fs-3 text-success fw-normal">&#8369;@totalDue.ToString("N0")</span>
+            </div>
+
+            @* Savings highlight banner *@
+            <div class="alert bg-success-subtle border border-success-subtle text-dark small mb-3" role="note">
+                &#8369;@totalSaved.ToString("N0") saved. Good for your wallet, better for food waste.
+            </div>
+
+            @* Confirm reservation submit button *@
+            <button type="submit" class="btn btn-success w-100 py-2 mb-2">
+                Confirm reservation
+            </button>
+
+            @* Pending status explanation *@
+            <p class="text-muted small mb-3">
+                Confirm to reserve @quantityReserved @(quantityReserved == 1 ? "item" : "items") and receive a pickup code.
+                Your reservation stays Pending until pickup or cancellation.
+            </p>
+
+            @* Back button returning to Details *@
+            <a asp-controller="BrowseFood"
+               asp-action="Details"
+               asp-route-id="@Model.ListingId"
+               class="btn btn-outline-success w-100">
+                Back to food details
+            </a>
+        </div>
+    </div>
+</form>
