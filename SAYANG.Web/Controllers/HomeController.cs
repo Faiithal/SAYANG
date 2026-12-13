@@ -16,6 +16,11 @@ namespace SAYANG.Web.Controllers
             return View();
         }
 
+        public IActionResult OurMission()
+        {
+            return View();
+        }
+
         public IActionResult HelpCentre()
         {
             return View();
