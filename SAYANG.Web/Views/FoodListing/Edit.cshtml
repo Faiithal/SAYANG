@@ -2,74 +2,123 @@
 
 @{
     ViewData["Title"] = "Edit";
+
+    // Basically created a new list and called map 2 times, one for the time and the other for formatting select list item
+    var timeSlots = Enumerable.Range(0, 48)
+        .Select(i => new TimeOnly(0, 0).AddMinutes(i * 30))
+        .Select(t => new SelectListItem
+        {
+            Value = t.ToString("HH:mm"),
+            Text = t.ToString("hh:mm tt")
+        });
 }
 
-<h1>Edit</h1>
-
-<h4>FoodListing</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
+<div class="bg-success-subtle text-sm-start rounded-3 py-4 px-3 px-md-4 mb-4 border-bottom border-success-subtle">
+    <p class="text-success fw-semibold">Dashboard / Food listings / Listing form</p>
+    <h1 class="fw-normal text-success-emphasis">Add food listing</h1>
+    <p class="text-secondary-emphasis">Keep your surplus food details clear, accurate, and ready for pickup.</p>
+</div>
+<div class="row gap-3">
+    <div class="col">
+        <h2 class="fw-normal">Food details</h2>
         <form asp-action="Edit">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="ListingId" />
-            <div class="form-group">
+
+            <div class="form-group mb-3">
                 <label asp-for="FoodName" class="control-label"></label>
                 <input asp-for="FoodName" class="form-control" />
                 <span asp-validation-for="FoodName" class="text-danger"></span>
             </div>
 
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="Description" class="control-label"></label>
-                <input asp-for="Description" class="form-control" />
+                <textarea asp-for="Description" class="form-control"></textarea>
                 <span asp-validation-for="Description" class="text-danger"></span>
             </div>
 
-            <div class="form-group">
+            <div class="row">
+                <div class="col form-group mb-3">
+                    <label asp-for="OriginalPrice" class="control-label"></label>
+                    <input asp-for="OriginalPrice" class="form-control" />
+                    <span asp-validation-for="OriginalPrice" class="text-danger"></span>
+                </div>
+
+                @* TODO: add a customer save function that changes when the discounted price changes and shows how much the customer saves in total *@
+
+                <div class="col form-group mb-3">
+                    <label asp-for="DiscountedPrice" class="control-label"></label>
+                    <input asp-for="DiscountedPrice" class="form-control" />
+                    <span asp-validation-for="DiscountedPrice" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-group mb-3">
                 <label asp-for="QuantityTotal" class="control-label"></label>
                 <input asp-for="QuantityTotal" class="form-control" />
                 <span asp-validation-for="QuantityTotal" class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="OriginalPrice" class="control-label"></label>
-                <input asp-for="OriginalPrice" class="form-control" />
-                <span asp-validation-for="OriginalPrice" class="text-danger"></span>
-            </div>
+            <h2 class="fw-normal">Expiry and daily pickup window</h2>
 
-            <div class="form-group">
-                <label asp-for="DiscountedPrice" class="control-label"></label>
-                <input asp-for="DiscountedPrice" class="form-control" />
-                <span asp-validation-for="DiscountedPrice" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="PickUpBy" class="control-label"></label>
-                <input asp-for="PickUpBy" class="form-control" />
-                <span asp-validation-for="PickUpBy" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="PickUpFrom" class="control-label"></label>
-                <input asp-for="PickUpFrom" class="form-control" />
-                <span asp-validation-for="PickUpFrom" class="text-danger"></span>
-            </div>
-            
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="ExpiryAt" class="control-label"></label>
-                <input asp-for="ExpiryAt" class="form-control" />
+                <input asp-for="ExpiryAt" type="datetime" class="form-control"/>
                 <span asp-validation-for="ExpiryAt" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+
+            @* HACK: There's no data annotation validation for pickupBy and pickUpFrom when user tries to change values via html*@
+            
+            <div class="row">
+                <div class="form-group mb-3 col">
+                    <label asp-for="PickUpFrom" class="control-label"></label>
+                    <select asp-for="PickUpFrom" asp-items="timeSlots" class="form-select">
+                        <option value="">-- Select Time --</option>
+                    </select>
+                    <span asp-validation-for="PickUpFrom" class="text-danger"></span>
+                </div>
+
+                <div class="form-group mb-3 col">
+                    <label asp-for="PickUpBy" class="control-label"></label>
+                    <select asp-for="PickUpBy" asp-items="timeSlots" class="form-select">
+                        <option value="">-- Select Time --</option>
+                    </select>
+                    <span asp-validation-for="PickUpBy" class="text-danger"></span>
+                </div>
             </div>
+            
+            <div class="d-inline-flex gap-3">
+                <div class="col form-group m">
+                    <input type="submit" value="Save listing" class="btn btn-success" />
+                </div>
+
+                <a class="btn btn-outline-success" asp-action="Index">Back to List</a>
+            </div>
+
         </form>
+    </div>
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-body">
+                <div class="card-title">
+                    <h3 class="fw-normal">Before you save</h3>
+                </div>
+                <div class="card-text">
+                    <ul class="">
+                        <li>Offer surplus, never expired food</li>
+                        <li>Include ingredient and allergens</li>
+                        <li>Set an accurate remaining quantity</li>
+                        <li>Allow enough time for safe pickup</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0">
+                @* TODO: Implement custom store user based on session user id *@
+                @* <p class="">Listed by [STORE NAME], Customers reserve here and pay at your store</p> *@
+            </div>
+        </div>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
