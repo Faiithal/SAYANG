@@ -1,0 +1,111 @@
+@model SAYANG.Web.Models.FoodListing
+
+@{
+    ViewData["Title"] = Model.FoodName;
+
+    var now = DateTimeHelper.NowPh;
+    var remaining = Math.Max(0, Model.QuantityTotal - Model.QuantityReserved);
+    var discountPercent = Model.OriginalPrice > 0
+        ? (int)Math.Round((Model.OriginalPrice - Model.DiscountedPrice) / Model.OriginalPrice * 100m, MidpointRounding.AwayFromZero)
+        : 0;
+    var savingsPerMeal = Math.Max(0, Model.OriginalPrice - Model.DiscountedPrice);
+
+    var statusLabel = "Available";
+    var statusClass = "text-bg-success";
+    if (Model.Status == ListingStatus.SoldOut || remaining == 0)
+    {
+        statusLabel = "Sold out";
+        statusClass = "text-bg-secondary";
+    }
+    else if (now >= Model.ExpiryAt)
+    {
+        statusLabel = "Expired";
+        statusClass = "text-bg-secondary";
+    }
+}
+
+<div class="bg-success-subtle text-sm-start rounded-3 py-4 px-3 px-md-4 mb-4 border-bottom border-success-subtle">
+    <nav aria-label="breadcrumb" class="mb-2">
+        <ol class="breadcrumb small mb-0">
+            @* The Store dashboard (#26) replaces this fallback once the store shell is merged. *@
+            <li class="breadcrumb-item"><a class="text-success fw-semibold" asp-controller="Home" asp-action="Index">Dashboard</a></li>
+            <li class="breadcrumb-item"><a class="text-success fw-semibold" asp-action="Index">Food listings</a></li>
+            <li class="breadcrumb-item active text-success fw-semibold" aria-current="page">Details</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+        <div>
+            <h1 class="display-6 fw-normal text-success-emphasis mb-1">@Model.FoodName</h1>
+            <p class="text-secondary-emphasis mb-0">@Model.Store.Name &middot; @Model.Store.Address</p>
+        </div>
+        <span class="badge @statusClass align-self-start fs-6">@statusLabel</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        <div class="card border-success-subtle mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-normal mb-2">Description</h2>
+                <p class="text-secondary mb-0">@Model.Description</p>
+            </div>
+        </div>
+
+        <div class="card border-success-subtle">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-normal mb-3">Expiry and daily pickup window</h2>
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <p class="small text-uppercase text-secondary-emphasis fw-semibold mb-1">Expires</p>
+                        <p class="mb-0">@Model.ExpiryAt.ToString("dd MMM yyyy") &middot; @Model.ExpiryAt.ToString("hh:mm tt")</p>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <p class="small text-uppercase text-secondary-emphasis fw-semibold mb-1">Daily pickup window</p>
+                        <p class="mb-0">@Model.PickUpFrom.ToString("hh:mm tt") &ndash; @Model.PickUpBy.ToString("hh:mm tt")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="card border-success-subtle mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-normal mb-3">Price</h2>
+                <p class="display-6 fw-normal text-success-emphasis mb-1">&#8369;@Model.DiscountedPrice.ToString("N2")</p>
+                @if (Model.OriginalPrice > Model.DiscountedPrice)
+                {
+                    <p class="text-secondary mb-2">
+                        <span class="text-decoration-line-through">&#8369;@Model.OriginalPrice.ToString("N2")</span>
+                        <span class="badge text-bg-success ms-2">@discountPercent% off</span>
+                    </p>
+                    <p class="small text-secondary mb-0">Customers save &#8369;@savingsPerMeal.ToString("N2") per meal.</p>
+                }
+            </div>
+        </div>
+
+        <div class="card border-success-subtle mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-normal mb-3">Availability</h2>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-secondary">Total quantity</span>
+                    <span class="fw-semibold">@Model.QuantityTotal</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-secondary">Reserved</span>
+                    <span class="fw-semibold">@Model.QuantityReserved</span>
+                </div>
+                <div class="d-flex justify-content-between pt-2">
+                    <span class="text-secondary">Still available</span>
+                    <span class="badge @(remaining > 0 ? "text-bg-success" : "text-bg-secondary")">@remaining</span>
+                </div>
+                <p class="small text-secondary mt-3 mb-0">Available stock excludes reserved meals.</p>
+            </div>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row gap-2">
+            <a class="btn btn-success px-4" asp-action="Edit" asp-route-id="@Model.ListingId">Edit listing</a>
+            <a class="btn btn-outline-success" asp-action="Index">Back to listings</a>
+        </div>
+    </div>
+</div>
