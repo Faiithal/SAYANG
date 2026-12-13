@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
-using System.Diagnostics;
 
 namespace SAYANG.Web.Controllers
 {
@@ -62,7 +61,7 @@ namespace SAYANG.Web.Controllers
 
             if (obj.DiscountedPrice >= obj.OriginalPrice)
             {
-                ModelState.AddModelError("DiscountedPrice", "Discounted price cannot be higher than original price");
+                ModelState.AddModelError("DiscountedPrice", "Discounted price must be lower than original price");
             }
 
             if (obj.PickUpBy <= obj.PickUpFrom)
@@ -75,12 +74,12 @@ namespace SAYANG.Web.Controllers
                 ModelState.AddModelError("ExpiryAt", "Expiry date must be in the future");
             }
 
-            obj.QuantityReserved = 0; // Initialize QuantityReserved to 0
-
-            if (obj.QuantityTotal < obj.QuantityReserved)
+            if (DoesPickupWindowEndAfterExpiry(obj.ExpiryAt, obj.PickUpBy))
             {
-                ModelState.AddModelError("QuantityTotal", "Quantity Total must be greater than or equal to Quantity Reserved");
+                ModelState.AddModelError("PickUpBy", "\"Pick Up By\" time must end before the listing expires");
             }
+
+            obj.QuantityReserved = 0; // Initialize QuantityReserved to 0
 
             if (ModelState.IsValid)
             {
@@ -127,9 +126,9 @@ namespace SAYANG.Web.Controllers
                 ModelState.AddModelError("QuantityTotal", "Quantity Total must be greater than or equal to Quantity Reserved");
             }
 
-            if (obj.DiscountedPrice > obj.OriginalPrice)
+            if (obj.DiscountedPrice >= obj.OriginalPrice)
             {
-                ModelState.AddModelError("DiscountedPrice", "Discounted price cannot be higher than original price");
+                ModelState.AddModelError("DiscountedPrice", "Discounted price must be lower than original price");
             }
 
             if (obj.PickUpBy <= obj.PickUpFrom)
@@ -137,23 +136,30 @@ namespace SAYANG.Web.Controllers
                 ModelState.AddModelError("PickUpBy", "\"Pick Up By\" time must be later than \"Pick Up From\" time");
             }
 
-            if (obj.ExpiryAt < DateTime.Now)
+            if (obj.ExpiryAt < DateTimeHelper.NowPh)
             {
                 ModelState.AddModelError("ExpiryAt", "Expiry date must be in the future");
             }
 
-            foodListing.Status = obj.QuantityReserved < obj.QuantityTotal ? ListingStatus.Available : ListingStatus.SoldOut;
-            foodListing.FoodName = obj.FoodName;
-            foodListing.Description = obj.Description;
-            foodListing.QuantityTotal = obj.QuantityTotal;
-            foodListing.OriginalPrice = obj.OriginalPrice;
-            foodListing.DiscountedPrice = obj.DiscountedPrice;
-            foodListing.PickUpBy = obj.PickUpBy;
-            foodListing.PickUpFrom = obj.PickUpFrom;
-            foodListing.ExpiryAt = obj.ExpiryAt;
+            if (DoesPickupWindowEndAfterExpiry(obj.ExpiryAt, obj.PickUpBy))
+            {
+                ModelState.AddModelError("PickUpBy", "\"Pick Up By\" time must end before the listing expires");
+            }
 
             if (ModelState.IsValid)
             {
+                foodListing.FoodName = obj.FoodName;
+                foodListing.Description = obj.Description;
+                foodListing.QuantityTotal = obj.QuantityTotal;
+                foodListing.OriginalPrice = obj.OriginalPrice;
+                foodListing.DiscountedPrice = obj.DiscountedPrice;
+                foodListing.PickUpBy = obj.PickUpBy;
+                foodListing.PickUpFrom = obj.PickUpFrom;
+                foodListing.ExpiryAt = obj.ExpiryAt;
+                foodListing.Status = foodListing.QuantityReserved >= foodListing.QuantityTotal
+                    ? ListingStatus.SoldOut
+                    : ListingStatus.Available;
+
                 _db.SaveChanges();
                 return RedirectToAction(nameof(Index));
             }
@@ -188,18 +194,21 @@ namespace SAYANG.Web.Controllers
                 return NotFound();
             }
 
-            Debug.WriteLine(_db.Entry(obj).Collection(p => p.Reservations));
-
-            // HACK: Try to fix the pending conversion to string later down the line in models so we can sort this out
             if (obj.Reservations.Any(r => r.Status == ReservationStatus.Pending))
             {
-                ModelState.AddModelError(String.Empty, "Listing must not have any pending reservations left to be deleted. Let your customers know to complete their reservations or cancel them.");
+                ModelState.AddModelError(string.Empty, "This listing has pending reservations. Cancel them before deleting the listing.");
                 return View(obj);
             }
 
             _db.FoodListings.Remove(obj);
             await _db.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
+        }
+
+        private static bool DoesPickupWindowEndAfterExpiry(DateTime expiryAt, TimeOnly pickUpBy)
+        {
+            var pickupEndOnExpiryDate = new DateTime(DateOnly.FromDateTime(expiryAt), pickUpBy);
+            return pickupEndOnExpiryDate > expiryAt;
         }
     }
 }
