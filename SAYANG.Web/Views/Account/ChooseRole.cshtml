@@ -1,0 +1,38 @@
+﻿@{
+    // Role picker rendered inside the existing scaffold layout (no custom layout file needed)
+    ViewData["Title"] = "Join SAYANG";
+}
+
+<div class="py-5">
+    @* Page heading and intro *@
+    <h1 class="display-5 fw-normal text-success-emphasis mb-3">Join SAYANG</h1>
+    <p class="mb-4">Choose how you'll use SAYANG. You'll complete a different sign-up form for each account role.</p>
+
+    @* Two role cards side by side once the viewport reaches md *@
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card h-100 rounded-3">
+                <div class="card-body p-4 d-flex flex-column">
+                    <h2 class="h3 fw-normal mb-2">User (Buyer)</h2>
+                    <p class="text-secondary mb-4">Find available surplus food, reserve meals and collect from local stores.</p>
+                    <a class="btn btn-success align-self-start mt-auto" asp-controller="Account" asp-action="RegisterBuyer">Continue as Buyer</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card h-100 rounded-3">
+                <div class="card-body p-4 d-flex flex-column">
+                    <h2 class="h3 fw-normal mb-2">Store</h2>
+                    <p class="text-secondary mb-4">Post surplus food listings, manage availability and handle customer pickups.</p>
+                    <a class="btn btn-success align-self-start mt-auto" asp-controller="Account" asp-action="RegisterStore">Continue as Store</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Log in destination for guests who already have an account *@
+    <div class="text-center mt-4">
+        <a class="link-success" asp-controller="Account" asp-action="Login">Already have an account? Log in</a>
+    </div>
+</div>

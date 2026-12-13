@@ -138,6 +138,8 @@ As a course project, success is measured by demonstrable, working behaviour rath
 
 All screens are in Figma → page **Website** → Section 1.
 
+> Visual reference (renders, section structure, tokens): [design/figma/README.md](design/figma/README.md).
+
 | Screen | Frame ID | Access |
 |---|---|---|
 | Home page | `5626:7620` | Guest |
