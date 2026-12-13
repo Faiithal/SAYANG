@@ -12,8 +12,8 @@ using SAYANG.Web.Data;
 namespace SAYANG.Web.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261211124859_AddRestrictDeleteToReservations")]
-partial class _20261211124859_AddRestrictDeleteToReservations
+[Migration("20261213120000_AddCascadeDeleteToListingReservations")]
+partial class _20261213120000_AddCascadeDeleteToListingReservations
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

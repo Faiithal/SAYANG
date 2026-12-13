@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211124859_AddRestrictDeleteToReservations";
+    public override string LastMigrationId => "20261213120000_AddCascadeDeleteToListingReservations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {

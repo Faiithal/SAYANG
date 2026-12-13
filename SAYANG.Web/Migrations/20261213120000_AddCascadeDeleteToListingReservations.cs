@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SAYANG.Web.Migrations;
 
 /// <inheritdoc />
-public partial class _20261211124859_AddRestrictDeleteToReservations : Migration
+public partial class _20261213120000_AddCascadeDeleteToListingReservations : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
