@@ -7,9 +7,12 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SAYANG.Web.Controllers
 {
+    // Login required (role gating deferred)
+    [Authorize]
     // Controller responsible for the buyer-facing food browsing, details, reservation checkout, and receipt workflow
     public class BrowseFoodController : Controller
     {

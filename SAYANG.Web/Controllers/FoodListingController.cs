@@ -5,9 +5,12 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SAYANG.Web.Controllers
 {
+    // Login required (role gating deferred)
+    [Authorize]
     public class FoodListingController : Controller
     {
         private readonly ApplicationDbContext _db;

@@ -1,5 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SAYANG.Web.Data;
+using SAYANG.Web.Models;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +13,22 @@ builder.Services.AddControllersWithViews();
 // Register the database context
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Cookie sign-in for both roles; the cookie carries role/id/name claims.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/Login";
+        options.Cookie.Name = "SAYANG.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromDays(14);
+        options.SlidingExpiration = true;
+    });
+
+// [Authorize] uses the default policy; no named policies are needed yet.
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -23,6 +43,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// Authentication must run before authorization so [Authorize] can read the cookie.
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -42,16 +64,22 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     var nowPh = SAYANG.Web.Models.DateTimeHelper.NowPh;
 
+    // One seed password, hashed before it is stored.
+    const string seedPassword = "DummyPassword123!";
+
     // 1. Seed a dummy Buyer if none exists yet
     if (!db.Buyers.Any())
     {
-        db.Buyers.Add(new SAYANG.Web.Models.Buyer
+        var buyer = new Buyer
         {
             Name = "Ana Santos",
             Email = "ana@example.com",
-            Password = "DummyPassword123!",
             CreatedAt = nowPh
-        });
+        };
+
+        // Store only the hash, exactly like the registration form does
+        buyer.Password = new PasswordHasher<Buyer>().HashPassword(buyer, seedPassword);
+        db.Buyers.Add(buyer);
         db.SaveChanges();
     }
 
@@ -64,18 +92,18 @@ using (var scope = app.Services.CreateScope())
             Name = "Lutong Bahay Kitchen",
             Address = "Manila",
             Email = "lutongbahay@example.com",
-            Password = "DummyPassword123!",
             CreatedAt = nowPh
         };
+        lutongBahay.Password = new PasswordHasher<Store>().HashPassword(lutongBahay, seedPassword);
 
         var dailyBread = new SAYANG.Web.Models.Store
         {
             Name = "The Daily Bread",
             Address = "Manila",
             Email = "dailybread@example.com",
-            Password = "DummyPassword123!",
             CreatedAt = nowPh
         };
+        dailyBread.Password = new PasswordHasher<Store>().HashPassword(dailyBread, seedPassword);
 
 
         // Save stores first so their generated StoreId values are populated
