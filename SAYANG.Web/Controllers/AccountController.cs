@@ -3,11 +3,18 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace SAYANG.Web.Controllers
 {
     public class AccountController : Controller
     {
+        // Role names shared by the login form, cookie claims and future role checks.
+        private const string BuyerRole = "Buyer";
+        private const string StoreRole = "Store";
+
         // Database access for the Buyers and Stores tables
         private readonly ApplicationDbContext _db;
 
@@ -118,20 +125,140 @@ namespace SAYANG.Web.Controllers
         }
 
         // GET: /Account/Login
-        // Stub destination for registration: shows the success message, no credential check yet (FR-A4).
+        // Accepts the returnUrl carried by the [Authorize] challenge.
         [HttpGet]
-        public IActionResult Login()
+        public IActionResult Login(string? returnUrl = null)
         {
+            // The view reads these values, so the form can be repopulated after a failed POST.
+            ViewData["ReturnUrl"] = returnUrl;
             return View();
         }
+
         // POST: /Account/Login
-        // Stopper for the stub form so the design's buttons do not 404/405; real sign-in lands with FR-A4.
+        // The role comes from whichever submit button was pressed (Buyer or Store).
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Login(string? email, string? password)
+        public async Task<IActionResult> Login(
+            string? email,
+            string? password,
+            string? role,
+            bool rememberMe,
+            string? returnUrl)
         {
-            ModelState.AddModelError(string.Empty, "Sign-in is not available in this build yet. Your account is saved, so you can log in once authentication ships.");
+            // Keep what the user typed so a failed attempt does not clear the form
+            ViewData["Email"] = email;
+            ViewData["ReturnUrl"] = returnUrl;
+            ViewData["RememberMe"] = rememberMe;
+
+            // Minimal server-side checks; the credential lookup is the real validation
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                ModelState.AddModelError("Email", "Email address is required.");
+            }
+
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                ModelState.AddModelError("Password", "Password is required.");
+            }
+
+            if (role != BuyerRole && role != StoreRole)
+            {
+                ModelState.AddModelError("Role", "Choose Buyer or Store.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View();
+            }
+
+            var normalizedEmail = NormalizeEmail(email);
+
+            if (role == BuyerRole)
+            {
+                // Credentials are only checked against the selected role table
+                var buyer = await _db.Buyers
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(b => b.Email == normalizedEmail);
+
+                if (buyer is not null && PasswordMatches(_buyerHasher, buyer, buyer.Password, password!))
+                {
+                    return await SignInAndRedirectAsync(BuyerRole, buyer.BuyerId, buyer.Name, rememberMe, returnUrl);
+                }
+            }
+            else if (role == StoreRole)
+            {
+                var store = await _db.Stores
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(s => s.Email == normalizedEmail);
+
+                if (store is not null && PasswordMatches(_storeHasher, store, store.Password, password!))
+                {
+                    return await SignInAndRedirectAsync(StoreRole, store.StoreId, store.Name, rememberMe, returnUrl);
+                }
+            }
+
+            // One generic message for every failure, so the form never reveals whether the email exists or under which role.
+            ModelState.AddModelError(string.Empty, "Invalid credentials.");
             return View();
+            
+        }
+
+        // POST: /Account/Logout
+        // POST-only logout. POST + antiforgery keeps a link or image from ending the session (FR-A5).
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Index", "Home");
+        }
+
+        // Issues the cookie with the three claims from the TDD, then redirects to the intended or role landing page.
+        private async Task<IActionResult> SignInAndRedirectAsync(
+            string role,
+            int id,
+            string name,
+            bool rememberMe,
+            string? returnUrl)
+        {
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, id.ToString()),
+                new(ClaimTypes.Name, name),
+                new(ClaimTypes.Role, role)
+            };
+
+            var identity = new ClaimsIdentity(claims, "SayangCookie");
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity),
+                new AuthenticationProperties { IsPersistent = rememberMe });
+
+            // Only local paths are honoured, which blocks open redirects such as //evil.example
+            if (IsLocalUrl(returnUrl))
+            {
+                return LocalRedirect(returnUrl!);
+            }
+
+            return role == BuyerRole
+                ? RedirectToAction("Index", "BrowseFood")
+                : RedirectToAction("Index", "FoodListing");
+        }
+
+        // Treats "success" and "success, rehash needed" the same; only a failed verification is rejected.
+        private static bool PasswordMatches<T>(IPasswordHasher<T> hasher, T account, string hash, string provided)
+            where T : class
+        {
+            return hasher.VerifyHashedPassword(account, hash, provided) != PasswordVerificationResult.Failed;
+        }
+
+        // Accepts "/path" only; "//host" and "/\host" are protocol-relative and rejected.
+        private static bool IsLocalUrl(string? url)
+        {
+            return !string.IsNullOrEmpty(url)
+                && url[0] == '/'
+                && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'));
         }
 
         // Single canonical email form used by both sign-up flows and, later, by login
