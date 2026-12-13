@@ -1,17 +1,71 @@
 ﻿@{
-    // Temporary login placeholder; replaced when the real screen is designed (FR-A4)
     ViewData["Title"] = "Log in";
+
+    // Values repopulated by the controller after a failed POST
+    var email = ViewData["Email"] as string;
+    var returnUrl = ViewData["ReturnUrl"] as string;
+    var rememberMe = ViewData["RememberMe"] as bool? ?? false;
 }
 
-@* Placeholder page: registration redirects here so the flow ends on a real URL *@
-<div class="d-flex justify-content-center align-items-center" style="min-height: 60vh;">
-    <div class="text-center">
+<div class="d-flex justify-content-center align-items-center" style="min-height: 70vh;">
+    <div style="width: 100%; max-width: 480px;">
+
+        @* Registration sends the user here with a success message *@
         @if (TempData["Success"] is string success)
         {
             <div class="alert alert-success" role="alert">@success</div>
         }
-        <h1 class="h3 fw-normal mb-2">You can now log in</h1>
-        <p class="text-secondary mb-0">This screen is a placeholder and will be designed later.</p>
-        <a class="btn btn-outline-success mt-3" asp-controller="Account" asp-action="ChooseRole">Back to role selection</a>
+
+        @* Heading block, 480px column as in the Figma frame *@
+        <h1 class="h5 fw-normal mb-1">Log in to SAYANG</h1>
+        <p class="text-secondary mb-4">Good food, half price, less waste.</p>
+
+        <form asp-controller="Account" asp-action="Login" method="post">
+            @* Model-level errors only: "Invalid credentials." *@
+            @Html.ValidationSummary(true, "", new { @class = "text-danger small mb-3", role = "alert" })
+
+            @* Keeps the page the user was trying to reach across the POST *@
+            <input type="hidden" name="ReturnUrl" value="@returnUrl" />
+
+            @* Email: trimmed and lowercased before the lookup *@
+            <div class="mb-3">
+                <label for="Email" class="form-label">Email address</label>
+                <input id="Email" name="Email" value="@email" class="form-control form-control-lg rounded-3"
+                       placeholder="you@example.com" autocomplete="email" />
+                @Html.ValidationMessage("Email", null, new { @class = "text-danger small" })
+            </div>
+
+            @* Password: only the stored hash decides whether it is correct *@
+            <div class="mb-3">
+                <label for="Password" class="form-label">Password</label>
+                <input id="Password" name="Password" type="password" class="form-control form-control-lg rounded-3"
+                       placeholder="Enter your password" autocomplete="current-password" />
+                @Html.ValidationMessage("Password", null, new { @class = "text-danger small" })
+            </div>
+
+            @* Persistent cookie only when this box is checked *@
+            <div class="form-check mb-4">
+                <input id="RememberMe" name="RememberMe" type="checkbox" value="true"
+                       class="form-check-input" checked="@rememberMe" />
+                <label for="RememberMe" class="form-check-label">Remember me</label>
+            </div>
+
+            @* CHANGED: no Forgot password link — it was removed from the Figma frame too. *@
+            @* Two submit buttons: the clicked one supplies Role=Buyer or Role=Store *@
+            <button type="submit" name="Role" value="Buyer" class="btn btn-success w-100 mb-3">Log in as Buyer</button>
+            <button type="submit" name="Role" value="Store" class="btn btn-outline-success w-100">Log in as Store</button>
+            @Html.ValidationMessage("Role", null, new { @class = "text-danger small" })
+        </form>
+
+        @* New users pick a role before registering *@
+        <div class="text-center mt-3">
+            <a class="link-success" asp-controller="Account" asp-action="ChooseRole">New to SAYANG? Sign up</a>
+        </div>
+
+        <p class="text-secondary small text-center mt-3 mb-0">Surplus Allocation for Your Available near expiry goods</p>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
