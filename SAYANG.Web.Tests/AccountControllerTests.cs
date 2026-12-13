@@ -1,12 +1,17 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SAYANG.Web.Controllers;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 
 namespace SAYANG.Web.Tests;
 
@@ -16,6 +21,8 @@ public class AccountControllerTests
     private DbContextOptions<ApplicationDbContext> _options = null!;
     private ApplicationDbContext _db = null!;
     private AccountController _controller = null!;
+    private FakeAuthenticationService _authentication = null!;
+    private ServiceProvider _services = null!;
 
     [SetUp]
     public void SetUp()
@@ -27,10 +34,19 @@ public class AccountControllerTests
 
         _db = new ApplicationDbContext(_options);
 
-        // The successful POST writes to TempData, so it needs a provider outside a real request
+        // The controller calls SignInAsync/SignOutAsync, which resolve IAuthenticationService from RequestServices.
+        _authentication = new FakeAuthenticationService();
+        _services = new ServiceCollection()
+            .AddSingleton<IAuthenticationService>(_authentication)
+            .BuildServiceProvider();
+
+        var httpContext = new DefaultHttpContext { RequestServices = _services };
+
         _controller = new AccountController(_db)
         {
-            TempData = new TempDataDictionary(new DefaultHttpContext(), new TestTempDataProvider())
+            ControllerContext = new ControllerContext { HttpContext = httpContext },
+            TempData = new TempDataDictionary(httpContext, new TestTempDataProvider()),
+            Url = new FakeUrlHelper()
         };
     }
 
@@ -39,6 +55,7 @@ public class AccountControllerTests
     {
         _controller.Dispose();
         _db.Dispose();
+        _services.Dispose();
     }
 
     [Test]
@@ -114,6 +131,7 @@ public class AccountControllerTests
         using var verificationDb = CreateDbContext();
         Assert.That(verificationDb.Buyers.Count(), Is.EqualTo(1));
     }
+
     [Test]
     public async Task RegisterBuyer_Post_WithInvalidModelState_ReturnsViewWithoutSaving()
     {
@@ -296,20 +314,220 @@ public class AccountControllerTests
     }
 
     [Test]
-    public void Login_Get_ReturnsView()
+    public void Login_Get_ReturnsViewWithReturnUrl()
     {
-        var result = _controller.Login();
+        var result = _controller.Login("/BrowseFood");
 
         Assert.That(result, Is.InstanceOf<ViewResult>());
+        Assert.That(_controller.ViewData["ReturnUrl"], Is.EqualTo("/BrowseFood"));
     }
 
     [Test]
-    public void Login_Post_ReturnsViewWithNotAvailableMessage()
+    public async Task Login_Post_WithBuyerCredentials_SignsInWithBuyerClaimsAndRedirectsToBrowseFood()
     {
-        var result = _controller.Login("ana@example.com", "secret123");
+        var buyer = AddBuyer();
+
+        // No view model; the action takes named parameters.
+        var result = await _controller.Login(
+            email: "ANA@Example.com",
+            password: "secret123",
+            role: "Buyer",
+            rememberMe: false,
+            returnUrl: null);
+
+        var redirect = result as RedirectToActionResult;
+        Assert.That(redirect, Is.Not.Null);
+        Assert.That(redirect!.ActionName, Is.EqualTo("Index"));
+        Assert.That(redirect.ControllerName, Is.EqualTo("BrowseFood"));
+
+        var principal = _authentication.SignedInPrincipal;
+        Assert.That(principal, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(principal!.FindFirst(ClaimTypes.NameIdentifier)!.Value, Is.EqualTo(buyer.BuyerId.ToString()));
+            Assert.That(principal.FindFirst(ClaimTypes.Name)!.Value, Is.EqualTo("Ana Santos"));
+            Assert.That(principal.FindFirst(ClaimTypes.Role)!.Value, Is.EqualTo("Buyer"));
+            Assert.That(_authentication.SignedInProperties!.IsPersistent, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task Login_Post_WithStoreCredentials_SignsInWithStoreClaimsAndRedirectsToFoodListing()
+    {
+        var store = AddStore();
+
+        var result = await _controller.Login(
+            email: "store@example.com",
+            password: "secret123",
+            role: "Store",
+            rememberMe: false,
+            returnUrl: null);
+
+        var redirect = result as RedirectToActionResult;
+        Assert.That(redirect, Is.Not.Null);
+        Assert.That(redirect!.ActionName, Is.EqualTo("Index"));
+        Assert.That(redirect.ControllerName, Is.EqualTo("FoodListing"));
+
+        var principal = _authentication.SignedInPrincipal;
+        Assert.That(principal, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(principal!.FindFirst(ClaimTypes.NameIdentifier)!.Value, Is.EqualTo(store.StoreId.ToString()));
+            Assert.That(principal.FindFirst(ClaimTypes.Name)!.Value, Is.EqualTo("Lutong Bahay Kitchen"));
+            Assert.That(principal.FindFirst(ClaimTypes.Role)!.Value, Is.EqualTo("Store"));
+        });
+    }
+
+    [Test]
+    public async Task Login_Post_WithRememberMe_IssuesPersistentCookie()
+    {
+        AddBuyer();
+
+        await _controller.Login(
+            email: "ana@example.com",
+            password: "secret123",
+            role: "Buyer",
+            rememberMe: true,
+            returnUrl: null);
+
+        Assert.That(_authentication.SignedInProperties!.IsPersistent, Is.True);
+    }
+
+    [Test]
+    public async Task Login_Post_WithWrongPassword_ReturnsInvalidCredentialsWithoutSigningIn()
+    {
+        AddBuyer();
+
+        var result = await _controller.Login(
+            email: "ana@example.com",
+            password: "wrong-password",
+            role: "Buyer",
+            rememberMe: false,
+            returnUrl: null);
 
         Assert.That(result, Is.InstanceOf<ViewResult>());
-        Assert.That(_controller.ModelState[string.Empty]!.Errors, Is.Not.Empty);
+        Assert.That(ModelError(), Is.EqualTo("Invalid credentials."));
+        Assert.That(_authentication.SignedInPrincipal, Is.Null);
+    }
+
+    [Test]
+    public async Task Login_Post_WithEmailFromOtherRole_ReturnsSameInvalidCredentials()
+    {
+        // The address exists as a Buyer; selecting Store must not reveal that.
+        AddBuyer();
+
+        var result = await _controller.Login(
+            email: "ana@example.com",
+            password: "secret123",
+            role: "Store",
+            rememberMe: false,
+            returnUrl: null);
+
+        Assert.That(result, Is.InstanceOf<ViewResult>());
+        Assert.That(ModelError(), Is.EqualTo("Invalid credentials."));
+        Assert.That(_authentication.SignedInPrincipal, Is.Null);
+    }
+
+    [Test]
+    public async Task Login_Post_WithUnknownEmail_ReturnsInvalidCredentials()
+    {
+        var result = await _controller.Login(
+            email: "ghost@example.com",
+            password: "secret123",
+            role: "Buyer",
+            rememberMe: false,
+            returnUrl: null);
+
+        Assert.That(result, Is.InstanceOf<ViewResult>());
+        Assert.That(ModelError(), Is.EqualTo("Invalid credentials."));
+        Assert.That(_authentication.SignedInPrincipal, Is.Null);
+    }
+
+    [Test]
+    public async Task Login_Post_WithUnknownRole_ReturnsViewWithoutSigningIn()
+    {
+        AddBuyer();
+
+        var result = await _controller.Login(
+            email: "ana@example.com",
+            password: "secret123",
+            role: "Admin",
+            rememberMe: false,
+            returnUrl: null);
+
+        Assert.That(result, Is.InstanceOf<ViewResult>());
+        Assert.That(_controller.ModelState["Role"]!.Errors, Is.Not.Empty);
+        Assert.That(_authentication.SignedInPrincipal, Is.Null);
+    }
+
+    [Test]
+    public async Task Login_Post_WithLocalReturnUrl_RedirectsToThatPage()
+    {
+        AddBuyer();
+
+        var result = await _controller.Login(
+            email: "ana@example.com",
+            password: "secret123",
+            role: "Buyer",
+            rememberMe: false,
+            returnUrl: "/BrowseFood/Details/5");
+
+        var redirect = result as LocalRedirectResult;
+        Assert.That(redirect, Is.Not.Null);
+        Assert.That(redirect!.Url, Is.EqualTo("/BrowseFood/Details/5"));
+    }
+
+    [TestCase("https://evil.example")]
+    [TestCase("//evil.example")]
+    public async Task Login_Post_WithExternalReturnUrl_IgnoresItAndUsesRoleLanding(string returnUrl)
+    {
+        AddBuyer();
+
+        var result = await _controller.Login(
+            email: "ana@example.com",
+            password: "secret123",
+            role: "Buyer",
+            rememberMe: false,
+            returnUrl: returnUrl);
+
+        var redirect = result as RedirectToActionResult;
+        Assert.That(redirect, Is.Not.Null);
+        Assert.That(redirect!.ControllerName, Is.EqualTo("BrowseFood"));
+    }
+
+    [Test]
+    public async Task Logout_Post_SignsOutAndRedirectsHome()
+    {
+        var result = await _controller.Logout();
+
+        var redirect = result as RedirectToActionResult;
+        Assert.That(redirect, Is.Not.Null);
+        Assert.That(redirect!.ActionName, Is.EqualTo("Index"));
+        Assert.That(redirect.ControllerName, Is.EqualTo("Home"));
+        Assert.That(_authentication.SignedOut, Is.True);
+    }
+
+    private Buyer AddBuyer(string email = "ana@example.com", string password = "secret123")
+    {
+        var buyer = new Buyer { Name = "Ana Santos", Email = email };
+        buyer.Password = new PasswordHasher<Buyer>().HashPassword(buyer, password);
+        _db.Buyers.Add(buyer);
+        _db.SaveChanges();
+        return buyer;
+    }
+
+    private Store AddStore(string email = "store@example.com", string password = "secret123")
+    {
+        var store = new Store { Name = "Lutong Bahay Kitchen", Address = "Manila", Email = email };
+        store.Password = new PasswordHasher<Store>().HashPassword(store, password);
+        _db.Stores.Add(store);
+        _db.SaveChanges();
+        return store;
+    }
+
+    private string? ModelError()
+    {
+        return _controller.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
     }
 
     // Runs the entity's data annotations the way model binding would
@@ -346,5 +564,45 @@ public class AccountControllerTests
         {
             _values = values;
         }
+    }
+
+    // Stands in for the cookie handler and records the principal/properties the controller tried to sign in or out.
+    private sealed class FakeAuthenticationService : IAuthenticationService
+    {
+        public ClaimsPrincipal? SignedInPrincipal { get; private set; }
+        public AuthenticationProperties? SignedInProperties { get; private set; }
+        public bool SignedOut { get; private set; }
+
+        public Task SignInAsync(HttpContext context, string? scheme, ClaimsPrincipal principal, AuthenticationProperties? properties)
+        {
+            SignedInPrincipal = principal;
+            SignedInProperties = properties;
+            return Task.CompletedTask;
+        }
+
+        public Task SignOutAsync(HttpContext context, string? scheme, AuthenticationProperties? properties)
+        {
+            SignedOut = true;
+            return Task.CompletedTask;
+        }
+
+        public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme)
+            => Task.FromResult(AuthenticateResult.NoResult());
+
+        public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties)
+            => Task.CompletedTask;
+
+        public Task ForbidAsync(HttpContext context, string? scheme, AuthenticationProperties? properties)
+            => Task.CompletedTask;
+    }
+
+    private sealed class FakeUrlHelper : IUrlHelper
+    {
+        public ActionContext ActionContext => null!;
+        public string? Action(UrlActionContext c) => null;
+        public string? Content(string? contentPath) => contentPath;
+        public bool IsLocalUrl(string? url) => false;
+        public string? Link(string? routeName, object? values) => null;
+        public string? RouteUrl(UrlRouteContext c) => null;
     }
 }
