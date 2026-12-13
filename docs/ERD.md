@@ -73,10 +73,10 @@ erDiagram
 | Relationship | Cardinality | Delete behaviour |
 |---|---|---|
 | `Stores` → `FoodListings` | one-to-many | Cascade |
-| `FoodListings` → `Reservations` | one-to-many | Restrict |
+| `FoodListings` → `Reservations` | one-to-many | Cascade |
 | `Buyers` → `Reservations` | one-to-many | Restrict |
 
-A store owns its listings; a listing receives many reservations; a buyer places many reservations. Reservations are restricted from cascading so financial/pickup history is never silently deleted.
+A store owns its listings; a listing receives many reservations; a buyer places many reservations. Deleting a listing cascades to its reservations, but the controller blocks the delete while any reservation is still `Pending`. Buyer deletion is restricted so reservation history is never silently removed with an account.
 
 ---
 
@@ -126,7 +126,7 @@ A store owns its listings; a listing receives many reservations; a buyer places 
 | Column | Type | Null | Constraints | Notes |
 |---|---|---|---|---|
 | `ReservationId` | `int` | no | PK, identity | |
-| `ListingId` | `int` | no | FK → `FoodListings.ListingId`, restrict | |
+| `ListingId` | `int` | no | FK → `FoodListings.ListingId`, cascade | |
 | `BuyerId` | `int` | no | FK → `Buyers.BuyerId`, restrict | |
 | `QuantityReserved` | `int` | no | `>= 1` | Units claimed by this reservation |
 | `TotalAmount` | `decimal(10,2)` | no | `= DiscountedPrice × QuantityReserved` | **C# property is currently `int` — fix to `decimal`** |

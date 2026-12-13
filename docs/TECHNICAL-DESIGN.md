@@ -110,7 +110,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 - Unique indexes on `Buyers.Email` and `Stores.Email`.
 - Enum-to-string conversions for `ListingStatus` and `ReservationStatus` (max length 20).
 - `Stores → FoodListings` with cascade delete.
-- `FoodListings → Reservations` and `Buyers → Reservations` with restrict delete.
+- `FoodListings → Reservations` with cascade delete. `DeletePOST` refuses to delete a listing while any reservation is still `Pending`; once reservations are resolved, the listing and its reservation rows are removed together.
+- `Buyers → Reservations` with restrict delete.
 
 ### Migrations
 
@@ -119,6 +120,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 | `InitialCreate` | Creates all four tables, keys, FKs, indexes |
 | `ChangePickUpByFrom` | Alters `FoodListings.PickUpFrom/PickUpBy` to `time` |
 | `ChangeQuantityReserved` | Renames `QuantityAvailable` → `QuantityReserved` |
+| `AddCascadeDeleteToListingReservations` | Alters the `Reservations → FoodListings` FK from `Restrict` to `Cascade` to match the model |
 
 Apply with:
 
