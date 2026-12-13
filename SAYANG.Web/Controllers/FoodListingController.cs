@@ -20,13 +20,23 @@ namespace SAYANG.Web.Controllers
         // GET: FoodListingController
         public IActionResult Index()
         {
-            IEnumerable<FoodListing> objFoodListings = _db.FoodListings.ToList();
+            // GET current logged in store account
+            int id = 1;
+
+            if (id == 0)
+            {
+                return NotFound();
+            }
+
+            IEnumerable<FoodListing> objFoodListings = _db.FoodListings.Where(f => f.StoreId == id).ToList();
             return View(objFoodListings);
         }
 
         // GET: FoodListingController
         public IActionResult Details(int id)
         {
+            // TODO: Validate that the logged-in store account is the owner of the listing before showing details
+
             if (id == 0)
             {
                 return NotFound();
@@ -94,6 +104,8 @@ namespace SAYANG.Web.Controllers
         // GET: FoodListingController/Edit/5
         public IActionResult Edit(int id)
         {
+            // TODO: Validate that the logged-in store account is the owner of the listing before editing details
+
             if (id == 0)
             {
                 return NotFound();
@@ -104,6 +116,13 @@ namespace SAYANG.Web.Controllers
             if (obj == null)
             {
                 return NotFound();
+            }
+
+
+            // TODO: Add a default forbidden fallback
+            if(obj.StoreId != 1) // Replace with actual logic to get the StoreId from the logged-in user
+            {
+                return Forbid(); // Return 403 Forbidden if the logged-in store is not the owner of the listing
             }
 
             return View(obj);
@@ -166,23 +185,6 @@ namespace SAYANG.Web.Controllers
             return View(obj);
         }
 
-        // GET: FoodListingController/Delete/5
-        public async Task<IActionResult> Delete(int id)
-        {
-            if (id == 0)
-            {
-                return NotFound();
-            }
-
-            var obj = await _db.FoodListings.FindAsync(id);
-            if (obj == null)
-            {
-                return NotFound();
-            }
-
-            return View(obj);
-        }
-
         // POST: FoodListingController/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
@@ -196,8 +198,13 @@ namespace SAYANG.Web.Controllers
 
             if (obj.Reservations.Any(r => r.Status == ReservationStatus.Pending))
             {
-                ModelState.AddModelError(string.Empty, "This listing has pending reservations. Cancel them before deleting the listing.");
-                return View(obj);
+                ModelState.AddModelError(string.Empty, $"The following listing, {obj.FoodName} has pending reservations. Cancel them before deleting the listing.");
+                // MOCK DATA
+                int storeId = 1;
+
+                IEnumerable<FoodListing> objFoodListings = _db.FoodListings.Where(f => f.StoreId == storeId).ToList();
+
+                return View("Index", objFoodListings);
             }
 
             _db.FoodListings.Remove(obj);

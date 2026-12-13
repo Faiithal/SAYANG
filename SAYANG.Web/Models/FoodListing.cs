@@ -41,6 +41,7 @@ namespace SAYANG.Web.Models
         [Required]
         public ListingStatus Status { get; set; } = ListingStatus.Available;
 
+        [DisplayFormat(DataFormatString = "{0:dd MMM yyyy · hh:mm tt}", ApplyFormatInEditMode = true)]
         [Required]
         public DateTime ExpiryAt { get; set; }
 
