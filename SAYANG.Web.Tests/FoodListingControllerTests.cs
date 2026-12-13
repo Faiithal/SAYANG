@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using SAYANG.Web.Controllers;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 
 namespace SAYANG.Web.Tests;
 
@@ -26,7 +28,11 @@ public class FoodListingControllerTests
         _db.Buyers.Add(CreateBuyer());
         _db.SaveChanges();
 
-        _controller = new FoodListingController(_db);
+        _controller = new FoodListingController(_db)
+        {
+            // Create reads the store id from the cookie claim, so the fixture supplies a store principal
+            ControllerContext = new ControllerContext { HttpContext = TestAuth.CreateHttpContext(1, "Store") }
+        };
     }
 
     [TearDown]
