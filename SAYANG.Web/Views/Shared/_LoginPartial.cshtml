@@ -1,0 +1,26 @@
+﻿@* Shared nav auth area. Account + logout when signed in, entry points when signed out. *@
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <ul class="navbar-nav align-items-center gap-2">
+        <li class="nav-item">
+            <span class="navbar-text text-dark">@User.Identity.Name</span>
+        </li>
+        <li class="nav-item">
+            @* POST only; the form tag helper adds the antiforgery token automatically *@
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-success">Log out</button>
+            </form>
+        </li>
+    </ul>
+}
+else
+{
+    <ul class="navbar-nav align-items-center gap-2">
+        <li class="nav-item">
+            <a class="btn btn-outline-success" asp-controller="Account" asp-action="Login">Log in</a>
+        </li>
+        <li class="nav-item">
+            <a class="btn btn-success" asp-controller="Account" asp-action="ChooseRole">Sign up</a>
+        </li>
+    </ul>
+}
