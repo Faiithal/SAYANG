@@ -1,9 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
 using System.Security.Claims;
@@ -24,21 +21,21 @@ namespace SAYANG.Web.Controllers
         // GET: FoodListingController
         public IActionResult Index()
         {
-            // GET current logged in store account
-            int id = 1;
+            // Store id comes from the cookie claim
+            if (!TryGetStoreId(out var storeId)) return Forbid();
 
-            if (id == 0)
+            var store = _db.Stores.Find(storeId);
+            if (store == null)
             {
-                return NotFound();
+                return Forbid();
             }
 
-            var store = _db.Stores.Find(id);
-            ViewData["StoreName"] = store?.Name ?? "Unknown Store";
-            ViewData["StoreAddress"] = store?.Address ?? string.Empty;
+            ViewData["StoreName"] = store.Name;
+            ViewData["StoreAddress"] = store.Address;
 
             IEnumerable<FoodListing> objFoodListings = _db.FoodListings
                 .Include(f => f.Reservations)
-                .Where(f => f.StoreId == id)
+                .Where(f => f.StoreId == storeId)
                 .OrderBy(f => f.ExpiryAt)
                 .ToList();
             return View(objFoodListings);
@@ -54,10 +51,15 @@ namespace SAYANG.Web.Controllers
                 return NotFound();
             }
 
+            if (!TryGetStoreId(out var storeId) || _db.Stores.Find(storeId) == null)
+            {
+                return Forbid();
+            }
+
             var obj = _db.FoodListings
                 .Include(f => f.Store)
                 .Include(f => f.Reservations)
-                .FirstOrDefault(f => f.ListingId == id);
+                .FirstOrDefault(f => f.ListingId == id && f.StoreId == storeId);
 
             if (obj == null)
             {
@@ -79,7 +81,7 @@ namespace SAYANG.Web.Controllers
         public IActionResult Create(FoodListing obj)
         {
             // The store id comes from the signed-in store's claim, never the form or a constant
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var storeId))
+            if (!TryGetStoreId(out var storeId) || _db.Stores.Find(storeId) == null)
             {
                 return Forbid();
             }
@@ -129,18 +131,16 @@ namespace SAYANG.Web.Controllers
                 return NotFound();
             }
 
-            var obj = _db.FoodListings.Find(id);
+            if (!TryGetStoreId(out var storeId) || _db.Stores.Find(storeId) == null)
+            {
+                return Forbid();
+            }
+
+            var obj = _db.FoodListings.FirstOrDefault(f => f.ListingId == id && f.StoreId == storeId);
 
             if (obj == null)
             {
                 return NotFound();
-            }
-
-
-            // TODO: Add a default forbidden fallback
-            if(obj.StoreId != 1) // Replace with actual logic to get the StoreId from the logged-in user
-            {
-                return Forbid(); // Return 403 Forbidden if the logged-in store is not the owner of the listing
             }
 
             return View(obj);
@@ -152,7 +152,17 @@ namespace SAYANG.Web.Controllers
         public IActionResult Edit(FoodListing obj)
         {
 
-            var foodListing = _db.FoodListings.Find(obj.ListingId);
+            if (obj.ListingId <= 0)
+            {
+                return NotFound();
+            }
+
+            if (!TryGetStoreId(out var storeId) || _db.Stores.Find(storeId) == null)
+            {
+                return Forbid();
+            }
+
+            var foodListing = _db.FoodListings.FirstOrDefault(f => f.ListingId == obj.ListingId && f.StoreId == storeId);
             if (foodListing == null)
             {
                 return NotFound();
@@ -208,7 +218,18 @@ namespace SAYANG.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeletePOST(int id)
         {
-            var obj = await _db.FoodListings.Include(foodListing => foodListing.Reservations).FirstOrDefaultAsync(fl => fl.ListingId == id);
+            if (id <= 0)
+            {
+                return NotFound();
+            }
+
+            if (!TryGetStoreId(out var storeId) || await _db.Stores.FindAsync(storeId) == null) 
+            { 
+                return Forbid(); 
+            }
+
+            var obj = await _db.FoodListings.Include(f => f.Reservations).FirstOrDefaultAsync(f => f.ListingId == id && f.StoreId == storeId);
+            
             if (obj == null)
             {
                 return NotFound();
@@ -218,17 +239,17 @@ namespace SAYANG.Web.Controllers
             {
                 ModelState.AddModelError(string.Empty, $"The listing \"{obj.FoodName}\" has pending reservations. Cancel them before deleting the listing.");
 
-                var store = _db.Stores.Find(obj.StoreId);
+                var store = await _db.Stores.FindAsync(storeId);
                 ViewData["StoreName"] = store?.Name ?? "Unknown Store";
                 ViewData["StoreAddress"] = store?.Address ?? string.Empty;
 
-                IEnumerable<FoodListing> objFoodListings = _db.FoodListings
+                var listings = await _db.FoodListings
                     .Include(f => f.Reservations)
-                    .Where(f => f.StoreId == obj.StoreId)
+                    .Where(f => f.StoreId == storeId)
                     .OrderBy(f => f.ExpiryAt)
-                    .ToList();
+                    .ToListAsync();
 
-                return View("Index", objFoodListings);
+                return View("Index", listings);
             }
 
             _db.FoodListings.Remove(obj);
@@ -241,5 +262,8 @@ namespace SAYANG.Web.Controllers
             var pickupEndOnExpiryDate = new DateTime(DateOnly.FromDateTime(expiryAt), pickUpBy);
             return pickupEndOnExpiryDate > expiryAt;
         }
+
+        // Reads the store id claim; false when the cookie carries no usable positive id
+        private bool TryGetStoreId(out int storeId) => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out storeId) && storeId > 0;
     }
 }
