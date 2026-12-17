@@ -1,11 +1,13 @@
-using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAYANG.Web.Controllers;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 
 namespace SAYANG.Web.Tests;
 
@@ -40,6 +42,15 @@ public class FoodListingControllerTests
     {
         _controller.Dispose();
         _db.Dispose();
+    }
+
+    [Test]
+    public void FoodListingController_RequiresStoreRole()
+    {
+        var authorize = typeof(FoodListingController)
+            .GetCustomAttribute<AuthorizeAttribute>(inherit: true);
+
+        Assert.That(authorize?.Roles, Is.EqualTo("Store"));
     }
 
     [Test]

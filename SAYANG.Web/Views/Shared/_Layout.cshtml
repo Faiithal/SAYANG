@@ -19,15 +19,36 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                    <ul class="navbar-nav flex-grow-1 align-items-sm-center gap-sm-2">
+                        @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Buyer"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="BrowseFood" asp-action="Index">Browse food</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Reservation" asp-action="MyReservations">My reservations</a>
+                            </li>
+                        }
+                        else if (User.Identity?.IsAuthenticated == true && User.IsInRole("Store"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="FoodListing" asp-action="Index">Food listings</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Store" asp-action="Reservations">Reservations</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            </li>
+                        }
                     </ul>
-                    @* Shared login/logout area added here *@
+                    @* Right side: name + logout or guest login/signup *@
                     <partial name="_LoginPartial" />
                 </div>
             </div>
