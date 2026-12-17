@@ -31,7 +31,8 @@
                 @storeName@(string.IsNullOrWhiteSpace(storeAddress) ? string.Empty : $" · {storeAddress}") &middot; @now.ToString("dddd, dd MMM yyyy")
             </p>
         </div>
-        <div class="col-12 col-lg-auto d-grid d-lg-block">
+        <div class="col-12 col-lg-auto d-flex flex-wrap gap-2">
+            <a asp-controller="Store" asp-action="Reservations" class="btn btn-outline-success px-4">Store reservations</a>
             <a asp-action="Create" class="btn btn-success px-4">Add food listing</a>
         </div>
     </div>
