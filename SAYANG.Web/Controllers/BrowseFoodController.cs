@@ -14,7 +14,7 @@ using System.Security.Claims;
 namespace SAYANG.Web.Controllers
 {
     // Login required (role gating deferred)
-    [Authorize]
+    [Authorize(Roles = "Buyer")]
     // Controller responsible for the buyer-facing food browsing, details, reservation checkout, and receipt workflow
     public class BrowseFoodController : Controller
     {
@@ -90,6 +90,13 @@ namespace SAYANG.Web.Controllers
                 return Forbid();
             }
 
+            // The claim must still map to a real Buyer row
+            var buyer = await _db.Buyers.AsNoTracking().FirstOrDefaultAsync(b => b.BuyerId == buyerId);
+            if (buyer == null)
+            {
+                return Forbid();
+            }
+
             var nowPh = DateTimeHelper.NowPh;
 
             // Load the listing only if it is still Available, has stock, and has not expired
@@ -121,16 +128,6 @@ namespace SAYANG.Web.Controllers
             }
 
             // Pre-fill the recipient form from the signed-in buyer's account
-            var buyer = await _db.Buyers.AsNoTracking().FirstOrDefaultAsync(b => b.BuyerId == buyerId);
-
-            ViewBag.QuantityReserved = quantity;
-            ViewBag.AvailablePickupDates = availableDates;
-            ViewBag.SelectedPickupDate = availableDates[0].Value;
-            ViewBag.RecipientName = buyer?.Name ?? string.Empty;
-            ViewBag.RecipientPhone = string.Empty;
-            ViewBag.RecipientEmail = buyer?.Email ?? string.Empty;
-
-            // Pass UI/form state via ViewBag since we are not using a ViewModel
             ViewBag.QuantityReserved = quantity;
             ViewBag.AvailablePickupDates = availableDates;
             ViewBag.SelectedPickupDate = availableDates[0].Value;
@@ -164,6 +161,12 @@ namespace SAYANG.Web.Controllers
             var nowPh = DateTimeHelper.NowPh;
 
             if (!TryGetBuyerId(out var buyerId))
+            {
+                return Forbid();
+            }
+
+            // Reject a stale cookie before opening the transaction
+            if (!await _db.Buyers.AnyAsync(b => b.BuyerId == buyerId))
             {
                 return Forbid();
             }
@@ -325,6 +328,12 @@ namespace SAYANG.Web.Controllers
                 return Forbid();
             }
 
+            // Reject a stale cookie before querying reservations
+            if (!await _db.Buyers.AnyAsync(b => b.BuyerId == buyerId))
+            {
+                return Forbid();
+            }
+
             var reservation = await _db.Reservations
                 .AsNoTracking()
                 .Include(r => r.FoodListing)
@@ -438,9 +447,9 @@ namespace SAYANG.Web.Controllers
             return available[RandomNumberGenerator.GetInt32(available.Count)];
         }
 
-        // Reads the buyer id claim; false when the cookie carries no usable id
+        // Reads the buyer id claim; false when the cookie carries no usable positve id
         private bool TryGetBuyerId(out int buyerId) =>
-            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out buyerId);
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out buyerId) && buyerId > 0;
 
         // Returns a 400 Bad Request status with the shared Error view
         private IActionResult BadRequestError(string message)
