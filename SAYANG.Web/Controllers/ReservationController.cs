@@ -30,6 +30,12 @@ namespace SAYANG.Web.Controllers
                 return Forbid();
             }
 
+            // A stale cookie returns Forbid instead of an empty list
+            if (!await _db.Buyers.AnyAsync(b => b.BuyerId == buyerId))
+            {
+                return Forbid();
+            }
+
             // One query loads every reservation this buyer owns, with the listing and store the cards display
             var reservations = await _db.Reservations
                 .AsNoTracking()
@@ -58,6 +64,6 @@ namespace SAYANG.Web.Controllers
 
         // Reads the buyer id claim; false when the cookie carries no usable id
         private bool TryGetBuyerId(out int buyerId) =>
-            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out buyerId);
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out buyerId) && buyerId > 0;
     }
 }
