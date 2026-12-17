@@ -103,7 +103,8 @@ else
                             <p class="small text-dark mb-0">Recipient: @reservation.RecipientName</p>
                             <p class="small text-dark mb-0">Mobile: @reservation.RecipientPhone &middot; Email: @reservation.RecipientEmail</p>
                             <p class="small text-dark mb-0">
-                                Pickup @reservation.PickUpFrom.ToString("h:mm tt")&ndash;@reservation.PickUpBy.ToString("h:mm tt")
+                                Pickup @reservation.PickUpFrom.ToString("dd MMM yyyy") &middot;
+                                @reservation.PickUpFrom.ToString("h:mm tt")&ndash;@reservation.PickUpBy.ToString("h:mm tt")
                                 &middot; Match the code before handover.
                             </p>
                         }

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using SAYANG.Web.Controllers;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using System.Reflection;
 
 namespace SAYANG.Web.Tests;
 
@@ -31,6 +33,15 @@ public class StoreControllerTests
 
     [TearDown]
     public void TearDown() => _db.Dispose();
+
+    [Test]
+    public void StoreController_RequiresStoreRole()
+    {
+        var authorize = typeof(StoreController)
+            .GetCustomAttribute<AuthorizeAttribute>(inherit: true);
+
+        Assert.That(authorize?.Roles, Is.EqualTo("Store"));
+    }
 
     // ---------------- Reservations list ----------------
 
