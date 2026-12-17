@@ -8,12 +8,12 @@
     var storeAddress = ViewData["StoreAddress"] as string ?? string.Empty;
     var allListings = Model.ToList();
     var activeListings = allListings
-        .Where(listing => listing.Status == ListingStatus.Available && now < listing.ExpiryAt)
+        .Where(listing => listing.Status == ListingStatus.Available && now < listing.ExpiryAt && (listing.QuantityTotal - listing.QuantityReserved) > 0)
         .ToList();
-    var mealsAvailable = activeListings.Sum(listing => Math.Max(0, listing.QuantityTotal - listing.QuantityReserved));
+    var mealsAvailable = activeListings.Sum(listing => listing.QuantityTotal - listing.QuantityReserved);
     var reservationsToday = allListings
         .SelectMany(listing => listing.Reservations)
-        .Count(reservation => reservation.CreatedAt.Date == now.Date);
+        .Count(reservation => reservation.Status != ReservationStatus.Cancelled && reservation.PickUpFrom.Date == now.Date);
 }
 
 <div class="bg-success-subtle text-sm-start rounded-3 py-4 px-3 px-md-4 mb-4 border-bottom border-success-subtle">
@@ -21,8 +21,7 @@
         <div class="col-12 col-lg">
             <nav aria-label="breadcrumb" class="mb-2">
                 <ol class="breadcrumb small mb-0">
-                    @* The Store dashboard (#26) replaces this fallback once the store shell is merged. *@
-                    <li class="breadcrumb-item"><a class="text-success fw-semibold" asp-controller="Home" asp-action="Index">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a class="text-success fw-semibold" asp-controller="Store" asp-action="Dashboard">Dashboard</a></li>
                     <li class="breadcrumb-item active text-success fw-semibold" aria-current="page">Food listings</li>
                 </ol>
             </nav>
@@ -272,18 +271,18 @@ else
         const deleteModal = document.getElementById('deleteModal');
 
         if (deleteModal) {
-            deleteModal.addEventListener('show.bs.modal', event => {
-                const button = event.relatedTarget;
-                const deleteUrl = button.getAttribute('data-bs-url');
-                const foodName = button.getAttribute('data-bs-name');
-                const form = deleteModal.querySelector('form');
-                const modalBody = deleteModal.querySelector('.modal-body');
+            const deleteButtons = document.querySelectorAll('[data-bs-target="#deleteModal"]');
 
-                modalBody.textContent = 'Are you sure you want to delete the listing "' + foodName + '"? This action cannot be undone.';
+            deleteButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const form = deleteModal.querySelector('form');
+                    const modalBody = deleteModal.querySelector('.modal-body');
 
-                if (form) {
-                    form.setAttribute('action', deleteUrl);
-                }
+                    if (!form || !modalBody) return;
+
+                    modalBody.textContent = 'Are you sure you want to delete the listing "' + button.getAttribute('data-bs-name') + '"? This action cannot be undone.';
+                    form.setAttribute('action', button.getAttribute('data-bs-url') || '');
+                });
             });
         }
     </script>

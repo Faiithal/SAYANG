@@ -1,0 +1,181 @@
+﻿@model List<SAYANG.Web.Models.FoodListing>
+
+@{
+    ViewData["Title"] = "Store dashboard";
+
+    // Stats, store details and recent reservations come from the controller
+    int activeCount = ViewBag.ActiveListingCount;
+    int mealsAvailable = ViewBag.MealsAvailable;
+    int reservationsToday = ViewBag.ReservationsToday;
+    string storeName = ViewBag.StoreName as string ?? "Store";
+    string storeAddress = ViewBag.StoreAddress as string ?? string.Empty;
+    var recentReservations = ViewBag.RecentReservations as List<Reservation> ?? new List<Reservation>();
+}
+
+<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3 d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+        <p class="small text-success text-uppercase mb-2">Store dashboard</p>
+        <h1 class="display-6 fw-normal text-dark mb-2">Good food starts with you.</h1>
+        <p class="text-secondary mb-0">
+            @storeName@(string.IsNullOrWhiteSpace(storeAddress) ? string.Empty : $" · {storeAddress}") &middot; @DateTimeHelper.NowPh.ToString("dddd, dd MMM yyyy")
+        </p>
+    </div>
+    <a asp-controller="FoodListing" asp-action="Create" class="btn btn-success">Add food listing</a>
+</div>
+
+@* Three stat cards, scoped to this store only *@
+<div class="row row-cols-1 row-cols-sm-3 g-3 mb-5">
+    <div class="col">
+        <div class="card border rounded-3 h-100">
+            <div class="card-body">
+                <div class="display-6 fw-normal text-dark">@activeCount</div>
+                <div class="small text-muted">Active food listing</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card border rounded-3 h-100">
+            <div class="card-body">
+                <div class="display-6 fw-normal text-dark">@mealsAvailable</div>
+                <div class="small text-muted">Meal still available</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card border rounded-3 h-100">
+            <div class="card-body">
+                <div class="display-6 fw-normal text-dark">@reservationsToday</div>
+                <div class="small text-muted">Reservations today</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Your food listings: active listings only, with an edit action per row *@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h4 fw-normal text-dark mb-0">Your food listings</h2>
+    <a asp-controller="FoodListing" asp-action="Index" class="btn btn-sm btn-outline-success">Manage listings</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border text-center py-4" role="status">
+        <p class="text-muted mb-0">No active listings right now. Add a food listing to start rescuing meals.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive mb-2">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr class="small text-muted">
+                    <th scope="col">Food</th>
+                    <th scope="col">Price</th>
+                    <th scope="col">Available</th>
+                    <th scope="col">Expires</th>
+                    <th scope="col">Daily pickup window</th>
+                    <th scope="col" class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var listing in Model)
+                {
+                    var remaining = listing.QuantityTotal - listing.QuantityReserved;
+
+                    <tr>
+                        <td>@listing.FoodName</td>
+                        <td>&#8369;@listing.DiscountedPrice.ToString("N0")</td>
+                        <td>@remaining @(remaining == 1 ? "meal" : "meals")</td>
+                        <td>@listing.ExpiryAt.ToString("dd MMM yyyy · h:mm tt")</td>
+                        <td>@listing.PickUpFrom.ToString("h:mm tt")&ndash;@listing.PickUpBy.ToString("h:mm tt") &middot; Every day</td>
+                        <td class="text-end">
+                            <a asp-controller="FoodListing" asp-action="Edit" asp-route-id="@listing.ListingId" class="btn btn-sm btn-outline-success">Edit listing</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<p class="small text-muted mb-5">Available stock excludes reserved meals. Match the pickup code, collect payment, hand over food, then mark Picked-up.</p>
+
+@* Customer reservations: 2 newest, pending rows keep their actions *@
+<h2 class="h4 fw-normal text-dark mb-1">Customer reservations</h2>
+<p class="small text-muted mb-3">Pending → Picked-up after payment and handover, or Cancelled.</p>
+
+@if (recentReservations.Count == 0)
+{
+    <div class="alert alert-light border text-center py-4" role="status">
+        <p class="text-muted mb-0">No reservations for your listings yet.</p>
+    </div>
+}
+else
+{
+    @foreach (var reservation in recentReservations)
+    {
+        // Badge colour by state, same as Store reservations
+        var badgeClass = reservation.Status switch
+        {
+            ReservationStatus.Pending => "text-bg-success",
+            ReservationStatus.PickedUp => "text-bg-secondary",
+            _ => "text-bg-danger"
+        };
+
+        <div class="card border rounded-3 mb-3">
+            <div class="card-body">
+                <div class="row g-3 align-items-center">
+                    @* Left: who is collecting and what *@
+                    <div class="col-md-8">
+                        <h3 class="h5 fw-normal text-dark mb-1">@reservation.RecipientName</h3>
+                        <div class="text-muted small mb-1">@reservation.PickUpCode</div>
+                        <p class="small text-dark mb-1">
+                            @reservation.FoodListing.FoodName &middot;
+                            @reservation.QuantityReserved @(reservation.QuantityReserved == 1 ? "meal" : "meals")
+                            &middot; &#8369;@reservation.TotalAmount.ToString("N0")
+                        </p>
+
+                        @* Contact and pickup details only matter while pending *@
+                        @if (reservation.Status == ReservationStatus.Pending)
+                        {
+                            <p class="small text-dark mb-0">Recipient: @reservation.RecipientName</p>
+                            <p class="small text-dark mb-0">Mobile: @reservation.RecipientPhone &middot; Email: @reservation.RecipientEmail</p>
+                            <p class="small text-dark mb-0">
+                                Pickup @reservation.PickUpFrom.ToString("dd MMM yyyy") &middot;
+                                @reservation.PickUpFrom.ToString("h:mm tt")&ndash;@reservation.PickUpBy.ToString("h:mm tt")
+                                &middot; Match the code before handover.
+                            </p>
+                        }
+                    </div>
+
+                    @* Right: status badge plus the two allowed transitions *@
+                    <div class="col-md-4 text-md-end">
+                        <span class="badge @badgeClass">@reservation.Status</span>
+
+                        @if (reservation.Status == ReservationStatus.Pending)
+                        {
+                            <div class="d-flex flex-column flex-md-row gap-2 justify-content-md-end mt-2">
+                                <form asp-action="MarkPickedUp" asp-route-id="@reservation.ReservationId" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Mark as picked up</button>
+                                </form>
+
+                                <form asp-action="Cancel" asp-route-id="@reservation.ReservationId" method="post"
+                                      onsubmit="return confirm('Cancel this reservation? The stock goes back to the listing.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Mark as cancelled</button>
+                                </form>
+                            </div>
+                        }
+                        else if (reservation.Status == ReservationStatus.PickedUp)
+                        {
+                            <div class="small text-success mt-2">Payment collected</div>
+                        }
+                        else
+                        {
+                            <div class="small text-muted mt-2">Stock returned</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
