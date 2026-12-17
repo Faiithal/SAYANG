@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using SAYANG.Web.Controllers;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using System.Globalization;
+using System.Reflection;
 using System.Security.Claims;
 
 namespace SAYANG.Web.Tests;
@@ -44,6 +46,15 @@ public class BrowseFoodControllerTests
 
     [TearDown]
     public void TearDown() => _db.Dispose();
+
+    [Test]
+    public void BrowseFoodController_RequiresBuyerRole()
+    {
+        var authorize = typeof(BrowseFoodController)
+            .GetCustomAttribute<AuthorizeAttribute>(inherit: true);
+
+        Assert.That(authorize?.Roles, Is.EqualTo("Buyer"));
+    }
 
     // ---------------- Index ----------------
 

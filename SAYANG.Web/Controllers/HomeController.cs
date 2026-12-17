@@ -31,5 +31,13 @@ namespace SAYANG.Web.Controllers
         {
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
+
+        // Wrong-role access lands here and looks like a missing page
+        public IActionResult CannotBeFound()
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            ViewData["ErrorMessage"] = "This page cannot be found.";
+            return View("Error", new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        }
     }
 }

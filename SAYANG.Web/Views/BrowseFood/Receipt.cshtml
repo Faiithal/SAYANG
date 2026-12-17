@@ -124,10 +124,9 @@
     </div>
 
     @* Navigation button back to Browse Food *@
-    <div class="d-flex gap-2 mb-3">
-        <a asp-controller="Reservation" asp-action="MyReservations" class="btn btn-outline-success">
-            View my reservations
-        </a>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a asp-controller="BrowseFood" asp-action="Index" class="btn btn-success">Browse more food</a>
+        <a asp-controller="Reservation" asp-action="MyReservations" class="btn btn-outline-success">View my reservations</a>
     </div>
 
     <p class="small text-muted mb-0">

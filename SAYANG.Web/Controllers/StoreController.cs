@@ -31,6 +31,13 @@ namespace SAYANG.Web.Controllers
                 return Forbid();
             }
 
+            var store = await _db.Stores.AsNoTracking().FirstOrDefaultAsync(s => s.StoreId == storeId);
+
+            if (store == null)
+            {
+                return Forbid();
+            }
+
             // Filtering through FoodListing doubles as the ownership check
             var reservations = await _db.Reservations
                 .AsNoTracking()
@@ -46,11 +53,8 @@ namespace SAYANG.Web.Controllers
             ViewBag.PendingCount = reservations.Count(r => r.Status == ReservationStatus.Pending);
             ViewBag.PickedUpCount = reservations.Count(r => r.Status == ReservationStatus.PickedUp);
             ViewBag.CancelledCount = reservations.Count(r => r.Status == ReservationStatus.Cancelled);
-
-            // Header line under the page title: store name and address
-            var store = await _db.Stores.AsNoTracking().FirstOrDefaultAsync(s => s.StoreId == storeId);
-            ViewBag.StoreName = store?.Name ?? "Your store";
-            ViewBag.StoreAddress = store?.Address ?? string.Empty;
+            ViewBag.StoreName = store.Name;
+            ViewBag.StoreAddress = store.Address;
 
             return View(reservations);
         }
@@ -69,6 +73,12 @@ namespace SAYANG.Web.Controllers
             if (id <= 0)
             {
                 return NotFound();
+            }
+
+            // A stale cookie must not open a transaction
+            if (!await _db.Stores.AnyAsync(s => s.StoreId == storeId))
+            {
+                return Forbid();
             }
 
             // Serializable isolation plus the Pending re-check below make a double submit a no-op
@@ -115,6 +125,12 @@ namespace SAYANG.Web.Controllers
                 return NotFound();
             }
 
+            // A stale cookie must not open a transaction
+            if (!await _db.Stores.AnyAsync(s => s.StoreId == storeId))
+            {
+                return Forbid();
+            }
+
             await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             var reservation = await _db.Reservations
@@ -152,6 +168,6 @@ namespace SAYANG.Web.Controllers
 
         // Reads the store id claim; false when the cookie carries no usable id
         private bool TryGetStoreId(out int storeId) =>
-            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out storeId);
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out storeId) && storeId > 0;
     }
 }

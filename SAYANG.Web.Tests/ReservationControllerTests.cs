@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAYANG.Web.Controllers;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using System.Reflection;
 
 namespace SAYANG.Web.Tests;
 
@@ -27,6 +29,15 @@ public class ReservationControllerTests
 
     [TearDown]
     public void TearDown() => _db.Dispose();
+
+    [Test]
+    public void ReservationController_RequiresBuyerRole()
+    {
+        var authorize = typeof(ReservationController)
+            .GetCustomAttribute<AuthorizeAttribute>(inherit: true);
+
+        Assert.That(authorize?.Roles, Is.EqualTo("Buyer"));
+    }
 
     // Ana (buyer 1) owns three rows; Juan's pending row must not appear.
     [Test]

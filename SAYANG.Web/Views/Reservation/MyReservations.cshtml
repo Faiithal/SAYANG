@@ -20,11 +20,13 @@
     };
 }
 
-@* Hero band with breadcrumb, matching the Figma frame *@
-<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3">
-    <p class="small text-success mb-2">Home / My reservations</p>
-    <h1 class="display-6 fw-normal text-dark mb-2">Your next good meal.</h1>
-    <p class="text-secondary mb-0">One code per listing. Show your pickup code at the store, pay, and collect.</p>
+<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3 d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+        <p class="small text-success mb-2">Home / My reservations</p>
+        <h1 class="display-6 fw-normal text-dark mb-2">Your next good meal.</h1>
+        <p class="text-secondary mb-0">One code per listing. Show your pickup code at the store, pay, and collect.</p>
+    </div>
+    <a asp-controller="BrowseFood" asp-action="Index" class="btn btn-success">Back to browse food</a>
 </div>
 
 @* Status filters: plain links, so each button is an ordinary GET request *@
