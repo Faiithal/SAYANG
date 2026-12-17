@@ -1,0 +1,146 @@
+﻿@model List<SAYANG.Web.Models.Reservation>
+
+@{
+    ViewData["Title"] = "Store reservations";
+
+    // Counts come from the controller and cover every reservation for this store
+    int totalCount = ViewBag.TotalCount;
+    int pendingCount = ViewBag.PendingCount;
+    int pickedUpCount = ViewBag.PickedUpCount;
+    int cancelledCount = ViewBag.CancelledCount;
+}
+
+@* Post/Redirect/Get feedback from MarkPickedUp and Cancel *@
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@* Hero band: breadcrumb, title, store line and the back action from the frame *@
+<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3 d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+        <p class="small text-success mb-2">Store / Reservations</p>
+        <h1 class="display-6 fw-normal text-dark mb-2">Store reservations</h1>
+        <p class="text-secondary mb-0">
+            @ViewBag.StoreName &middot; @ViewBag.StoreAddress &middot; @DateTimeHelper.NowPh.ToString("dddd, dd MMM yyyy")
+        </p>
+    </div>
+    @* No Store dashboard exists yet, so this points at the only store-facing page *@
+    <a asp-controller="FoodListing" asp-action="Index" class="btn btn-success">Back to food listings</a>
+</div>
+
+@* Three stat cards, as in the frame *@
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border rounded-3 h-100">
+            <div class="card-body">
+                <div class="display-6 fw-normal text-dark">@pendingCount</div>
+                <div class="small text-muted">Pending reservation</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border rounded-3 h-100">
+            <div class="card-body">
+                <div class="display-6 fw-normal text-dark">@pickedUpCount</div>
+                <div class="small text-muted">Picked-up reservation</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border rounded-3 h-100">
+            <div class="card-body">
+                <div class="display-6 fw-normal text-dark">@cancelledCount</div>
+                <div class="small text-muted">Cancelled reservations</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h4 fw-normal text-dark mb-2">All customer reservations &middot; @totalCount</h2>
+<p class="small text-muted mb-3">
+    Match the pickup code and recipient details. Collect payment and hand over food before marking Picked-up.
+</p>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border text-center py-4" role="status">
+        <p class="text-muted mb-0">No reservations for your listings yet.</p>
+    </div>
+}
+else
+{
+    @foreach (var reservation in Model)
+    {
+        // Badge colour by state: green pending, grey resolved, red cancelled
+        var badgeClass = reservation.Status switch
+        {
+            ReservationStatus.Pending => "text-bg-success",
+            ReservationStatus.PickedUp => "text-bg-secondary",
+            _ => "text-bg-danger"
+        };
+
+        <div class="card border rounded-3 mb-3">
+            <div class="card-body">
+                <div class="row g-3 align-items-center">
+                    @* Left: who is collecting and what *@
+                    <div class="col-md-8">
+                        <h3 class="h5 fw-normal text-dark mb-1">@reservation.RecipientName</h3>
+                        <div class="text-muted small mb-1">@reservation.PickUpCode</div>
+                        <p class="small text-dark mb-1">
+                            @reservation.FoodListing.FoodName &middot;
+                            @reservation.QuantityReserved @(reservation.QuantityReserved == 1 ? "meal" : "meals")
+                            &middot; &#8369;@reservation.TotalAmount.ToString("N0")
+                        </p>
+
+                        @* Contact and pickup details only matter while the reservation is still open *@
+                        @if (reservation.Status == ReservationStatus.Pending)
+                        {
+                            <p class="small text-dark mb-0">Recipient: @reservation.RecipientName</p>
+                            <p class="small text-dark mb-0">Mobile: @reservation.RecipientPhone &middot; Email: @reservation.RecipientEmail</p>
+                            <p class="small text-dark mb-0">
+                                Pickup @reservation.PickUpFrom.ToString("h:mm tt")&ndash;@reservation.PickUpBy.ToString("h:mm tt")
+                                &middot; Match the code before handover.
+                            </p>
+                        }
+                    </div>
+
+                    @* Right: state plus the two allowed transitions *@
+                    <div class="col-md-4 text-md-end">
+                        <span class="badge @badgeClass">@reservation.Status</span>
+
+                        @if (reservation.Status == ReservationStatus.Pending)
+                        {
+                            <div class="d-flex flex-column flex-md-row gap-2 justify-content-md-end mt-2">
+                                @* The form tag helper injects the antiforgery token for POST forms *@
+                                <form asp-action="MarkPickedUp" asp-route-id="@reservation.ReservationId" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Mark as picked up</button>
+                                </form>
+
+                                @* Destructive action: UXR-08 requires explicit confirmation *@
+                                <form asp-action="Cancel"
+                                      asp-route-id="@reservation.ReservationId"
+                                      method="post"
+                                      onsubmit="return confirm('Cancel this reservation? The stock goes back to the listing.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Mark as cancelled</button>
+                                </form>
+                            </div>
+                        }
+                        else if (reservation.Status == ReservationStatus.PickedUp)
+                        {
+                            <div class="small text-success mt-2">Payment collected</div>
+                        }
+                        else
+                        {
+                            <div class="small text-muted mt-2">Stock returned</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}

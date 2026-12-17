@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using SAYANG.Web.Controllers;
 using SAYANG.Web.Data;
 using SAYANG.Web.Models;
+using System.Security.Claims;
 
 namespace SAYANG.Web.Tests;
 
@@ -461,12 +462,24 @@ public class BrowseFoodControllerTests
 
     private FoodListing GetPastry() => _db.FoodListings.Single(l => l.FoodName == PastryName);
 
-    // The controller under test; ControllerContext is required for Response.StatusCode.
+    // The controller under test; the claim carries the seeded buyer (Ana Santos, id 1).
     private BrowseFoodController CreateController()
     {
         var controller = new BrowseFoodController(_db);
-        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+        controller.ControllerContext = new ControllerContext { HttpContext = TestAuth.CreateHttpContext(1, "Buyer") };
         return controller;
+    }
+
+    // A request context carrying the buyer claim, which replaced the hardcoded MockBuyerId.
+    private static DefaultHttpContext CreateHttpContext(int buyerId)
+    {
+        var context = new DefaultHttpContext();
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, buyerId.ToString()),
+            new Claim(ClaimTypes.Role, "Buyer")
+        }, "TestAuth"));
+        return context;
     }
 
     // A second context over the same database, for asserting saved state.
@@ -606,10 +619,28 @@ public class BrowseFoodConcurrencyTests
     private static BrowseFoodController CreateController(ApplicationDbContext db)
     {
         var controller = new BrowseFoodController(db);
-        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        // The fixture's buyer is the first row inserted, so this matches the old MockBuyerId = 1.
+        var buyerId = db.Buyers.Select(b => b.BuyerId).First();
+        controller.ControllerContext = new ControllerContext { HttpContext = TestAuth.CreateHttpContext(buyerId, "Buyer") };
         return controller;
     }
 
     private ApplicationDbContext CreateDbContext() =>
         new(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(_connectionString).Options);
+}
+
+// A request context carrying the cookie claims the BrowseFood actions now read instead of MockBuyerId.
+internal static class TestAuth
+{
+    public static DefaultHttpContext CreateHttpContext(int accountId, string role)
+    {
+        var context = new DefaultHttpContext();
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, accountId.ToString()),
+            new Claim(ClaimTypes.Role, role)
+        }, "TestAuth"));
+        return context;
+    }
 }
