@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SAYANG.Web.Data;
 using SAYANG.Web.Models;
 using System.Diagnostics;
 
@@ -6,61 +8,49 @@ namespace SAYANG.Web.Controllers
 {
     public class HomeController : Controller
     {
-        public IActionResult Index()
-{
+        // Database context injected via constructor dependency injection
+        private readonly ApplicationDbContext _db;
+
+        public HomeController(ApplicationDbContext db)
+        {
+            _db = db;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            var nowPh = DateTimeHelper.NowPh;
+
+            // Recent listings that are still available, have stock left, and have not expired
+            var recentListings = await _db.FoodListings
+                .AsNoTracking()
+                .Include(l => l.Store)
+                .Where(l => l.Status == ListingStatus.Available
+                    && (l.QuantityTotal - l.QuantityReserved) > 0
+                    && l.ExpiryAt > nowPh)
+                .OrderByDescending(l => l.CreatedAt)
+                .ThenByDescending(l => l.ListingId)
+                .Take(4)
+                .ToListAsync();
+
+            // Map database rows to the display model used by Views/Home/Index.cshtml
+            var featuredListings = recentListings.Select(l => new FoodRescueItem
+            {
+                Id = l.ListingId,
+                Title = l.FoodName,
+                StoreName = l.Store.Name,
+                Price = l.DiscountedPrice,
+                OriginalPrice = l.OriginalPrice,
+                DiscountPercent = l.OriginalPrice > 0
+                    ? (int)Math.Round((l.OriginalPrice - l.DiscountedPrice) / l.OriginalPrice * 100m, MidpointRounding.AwayFromZero)
+                    : 0,
+                QuantityAvailable = l.QuantityTotal - l.QuantityReserved,
+                UnitLabel = "items",
+                PickupWindow = $"{l.PickUpFrom:h:mm tt}–{l.PickUpBy:h:mm tt}"
+            }).ToList();
+
             var model = new HomeIndexViewModel
             {
-                FeaturedListings = new List<FoodRescueItem>
-                {
-                    new FoodRescueItem
-                    {
-                        Id = 1,
-                        Title = "Sizzling sisig rice meal",
-                        StoreName = "Lutong Bahay Kitchen",
-                        Price = 120,
-                        OriginalPrice = 240,
-                        DiscountPercent = 50,
-                        QuantityAvailable = 3,
-                        UnitLabel = "meals",
-                        PickupWindow = "5:00–7:00 PM"
-                    },
-                    new FoodRescueItem
-                    {
-                        Id = 2,
-                        Title = "Freshly baked pastry box",
-                        StoreName = "The Daily Bread",
-                        Price = 90,
-                        OriginalPrice = 180,
-                        DiscountPercent = 50,
-                        QuantityAvailable = 5,
-                        UnitLabel = "boxes",
-                        PickupWindow = "6:00–8:00 PM"
-                    },
-                    new FoodRescueItem
-                    {
-                        Id = 3,
-                        Title = "Roast chicken grain bowl",
-                        StoreName = "Green Table",
-                        Price = 150,
-                        OriginalPrice = 300,
-                        DiscountPercent = 50,
-                        QuantityAvailable = 2,
-                        UnitLabel = "bowls",
-                        PickupWindow = "4:00–6:00 PM"
-                    },
-                    new FoodRescueItem
-                    {
-                        Id = 4,
-                        Title = "Classic margherita pizza",
-                        StoreName = "Pizzeria Amore",
-                        Price = 180,
-                        OriginalPrice = 360,
-                        DiscountPercent = 50,
-                        QuantityAvailable = 4,
-                        UnitLabel = "pizzas",
-                        PickupWindow = "7:00–9:00 PM"
-                    }
-                },
+                FeaturedListings = featuredListings,
                 Steps = new List<RescueStep>
                 {
                     new RescueStep

@@ -242,8 +242,8 @@ namespace SAYANG.Web.Controllers
             }
 
             return role == BuyerRole
-                ? RedirectToAction("Index", "BrowseFood")
-                : RedirectToAction("Index", "FoodListing");
+                ? RedirectToAction("Dashboard", "Buyer")
+                : RedirectToAction("Dashboard", "Store");
         }
 
         // Treats "success" and "success, rehash needed" the same; only a failed verification is rejected.

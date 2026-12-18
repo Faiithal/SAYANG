@@ -219,6 +219,21 @@
         margin-top: auto;
     }
 
+    .home-empty-state {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background-color: var(--bg-tint);
+        padding: 28px 18px;
+        margin-bottom: 26px;
+        text-align: center;
+    }
+
+    .home-empty-state p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+
     .home-food-card-footer {
         background-color: var(--bg-tint);
         border-top: 1px solid var(--border-color);
@@ -328,6 +343,14 @@
                 Create a buyer account to view food details and reserve these half-price finds.
             </p>
 
+            @if (!Model.FeaturedListings.Any())
+            {
+                <div class="home-empty-state">
+                    <p>No surplus food listings are available right now. Please check back later.</p>
+                </div>
+            }
+            else
+            {
             <div class="home-cards-grid">
                 @foreach (var item in Model.FeaturedListings)
                 {
@@ -365,6 +388,7 @@
                     </article>
                 }
             </div>
+            }
 
                 @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Buyer"))
                 {
