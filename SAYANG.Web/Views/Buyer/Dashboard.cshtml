@@ -1,0 +1,134 @@
+﻿@model List<SAYANG.Web.Models.FoodListing>
+
+@{
+    ViewData["Title"] = "Dashboard";
+
+    // Recent reservations and the buyer name come from the controller
+    var buyerName = ViewBag.BuyerName as string ?? "there";
+    var recentReservations = ViewBag.RecentReservations as List<Reservation> ?? new List<Reservation>();
+}
+
+<div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3">
+    <p class="small text-success mb-2">Home / Dashboard</p>
+    <h1 class="display-6 fw-normal text-dark mb-2">Welcome back, @buyerName.</h1>
+    <p class="text-secondary mb-0">Find your next rescue and keep your latest reservations close.</p>
+</div>
+
+@* Available surplus food: up to 4 newest listings *@
+<div class="mb-5">
+    <h2 class="h4 fw-normal text-dark mb-1">Available surplus food</h2>
+    <p class="small text-muted mb-3">A selection of currently available food in Manila. Browse all listings for more.</p>
+
+    @if (Model.Count == 0)
+    {
+        @* Empty state when nothing is available *@
+        <div class="alert alert-light border text-center py-4" role="status">
+            <p class="text-muted mb-0">No surplus food is available right now. Check back soon.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-3">
+            @foreach (var listing in Model)
+            {
+                // Discount percentage and remaining stock for the card copy
+                var discountPct = listing.OriginalPrice > 0
+                    ? (int)Math.Round((listing.OriginalPrice - listing.DiscountedPrice) / listing.OriginalPrice * 100m, MidpointRounding.AwayFromZero)
+                    : 0;
+                var remaining = listing.QuantityTotal - listing.QuantityReserved;
+
+                <div class="col">
+                    <div class="card border rounded-3 h-100">
+                        <div class="card-body pb-2">
+                            <h3 class="h6 fw-normal text-dark mb-1">@listing.FoodName</h3>
+                            <p class="text-muted small mb-2">@listing.Store.Name</p>
+                            <p class="mb-1">
+                                <span class="text-success fw-semibold">&#8369;@listing.DiscountedPrice.ToString("N0")</span>
+                                <span class="text-muted small ms-1">Was <del>&#8369;@listing.OriginalPrice.ToString("N0")</del></span>
+                            </p>
+                            <p class="small text-dark mb-2">@discountPct% off &middot; @remaining @(remaining == 1 ? "meal" : "meals") available</p>
+                            <a asp-controller="BrowseFood" asp-action="Details" asp-route-id="@listing.ListingId" class="btn btn-sm btn-outline-success">View food</a>
+                        </div>
+                        <div class="card-footer bg-light text-muted small">
+                            Daily pickup &middot; @listing.PickUpFrom.ToString("h:mm tt")&ndash;@listing.PickUpBy.ToString("h:mm tt")
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <a asp-controller="BrowseFood" asp-action="Index" class="btn btn-sm btn-outline-success">Browse all food</a>
+</div>
+
+@* Recent reservations: only the signed-in buyer's 2 newest *@
+<div class="mb-4">
+    <h2 class="h4 fw-normal text-dark mb-1">Recent reservations</h2>
+    <p class="small text-muted mb-3">Your 2 most recent reservations. View all reservations for your full history.</p>
+
+    @if (recentReservations.Count == 0)
+    {
+        <div class="alert alert-light border text-center py-4" role="status">
+            <p class="text-muted mb-0">No reservations yet. Find something good on Browse food.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var reservation in recentReservations)
+        {
+            var listing = reservation.FoodListing;
+
+            // Unit price is derived from the saved total so old receipts do not drift
+            var unitPrice = reservation.TotalAmount / reservation.QuantityReserved;
+
+            // Status-specific copy, same wording as My reservations
+            var message = reservation.Status switch
+            {
+                ReservationStatus.Pending => $"Show pickup code {reservation.PickUpCode}. Pay at the store.",
+                ReservationStatus.Cancelled => "This reservation was cancelled. No pickup is scheduled.",
+                _ => "Collected. Thank you for giving good food a second chance."
+            };
+            var amountLine = reservation.Status switch
+            {
+                ReservationStatus.Pending => $"₱{reservation.TotalAmount:N0} due at pickup",
+                ReservationStatus.Cancelled => "Cancelled · No payment due",
+                _ => $"₱{reservation.TotalAmount:N0} paid in person"
+            };
+
+            <div class="mb-3">
+                <div class="card border rounded-3">
+                    @* Caption bar: status and pickup code *@
+                    <div class="card-header bg-light py-2 small">
+                        <span class="fw-semibold text-dark">@reservation.Status</span>
+                        <span class="text-muted">&middot; @reservation.PickUpCode</span>
+                    </div>
+
+                    <div class="card-body py-3">
+                        <h3 class="h5 fw-normal text-dark mb-1">@listing.FoodName</h3>
+                        <p class="text-muted small mb-2">
+                            @listing.Store.Name &middot;
+                            @reservation.QuantityReserved @(reservation.QuantityReserved == 1 ? "meal" : "meals")
+                            &times; &#8369;@unitPrice.ToString("N0")
+                        </p>
+                        <p class="small text-dark mb-1">
+                            @reservation.PickUpFrom.ToString("dd MMM yyyy") &middot;
+                            @reservation.PickUpFrom.ToString("h:mm tt")&ndash;@reservation.PickUpBy.ToString("h:mm tt")
+                        </p>
+                        <p class="small text-dark mb-1">Recipient: @reservation.RecipientName</p>
+                        <p class="small text-dark mb-0">@message</p>
+                    </div>
+
+                    <div class="card-footer bg-light small text-dark">@amountLine</div>
+                </div>
+
+                @* Pending rows can reopen the receipt that carries the pickup code *@
+                @if (reservation.Status == ReservationStatus.Pending)
+                {
+                    <a asp-controller="BrowseFood" asp-action="Receipt" asp-route-id="@reservation.ReservationId" class="btn btn-sm btn-outline-success">View pickup code</a>
+                }
+            </div>
+        }
+    }
+
+    <a asp-controller="Reservation" asp-action="MyReservations" class="btn btn-sm btn-outline-success">View all reservations</a>
+</div>

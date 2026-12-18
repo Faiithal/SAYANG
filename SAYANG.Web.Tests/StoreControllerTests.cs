@@ -189,6 +189,93 @@ public class StoreControllerTests
         Assert.That(await CreateController(1).MarkPickedUp(999), Is.InstanceOf<NotFoundResult>());
     }
 
+    // ---------------- Dashboard ----------------
+
+    // Active listing count and meals available cover only the signed-in store's active listings.
+    [Test]
+    public async Task Dashboard_ShowsOnlyOwnStoresActiveListingsAndStats()
+    {
+        var view = await CreateController(1).Dashboard() as ViewResult;
+
+        var model = view!.Model as List<FoodListing>;
+        Assert.Multiple(() =>
+        {
+            Assert.That(model, Has.Count.EqualTo(1));
+            Assert.That(model![0].FoodName, Is.EqualTo("Sizzling sisig rice meal"));
+            Assert.That(view.ViewData["ActiveListingCount"], Is.EqualTo(1));
+            Assert.That(view.ViewData["MealsAvailable"], Is.EqualTo(3));
+            Assert.That(view.ViewData["StoreName"], Is.EqualTo("Lutong Bahay Kitchen"));
+        });
+    }
+
+    // Reservations today uses PickUpFrom (not CreatedAt), scoped to this store, cancelled excluded.
+    [Test]
+    public async Task Dashboard_ReservationsToday_UsesPickUpFromDate()
+    {
+        var today = DateTimeHelper.NowPh.Date;
+
+        // Booked yesterday for pickup today: must count (proves CreatedAt is ignored)
+        _db.Reservations.Add(Reservation(1, 1, ReservationStatus.Pending, "SYG-YSTRD-01",
+            today.AddHours(15), 1, "Ana Santos", today.AddDays(-1).AddHours(9)));
+        // Booked today for pickup tomorrow: must not count
+        _db.Reservations.Add(Reservation(1, 1, ReservationStatus.Pending, "SYG-TMRW-001",
+            today.AddDays(1).AddHours(9), 1, "Ana Santos", today.AddHours(1)));
+        await _db.SaveChangesAsync();
+
+        var view = await CreateController(1).Dashboard() as ViewResult;
+
+        // Seed has 4 (pending + picked-up today, store 1); cancelled and other-store rows excluded
+        Assert.That(view!.ViewData["ReservationsToday"], Is.EqualTo(5));
+    }
+
+    // Recent reservations are the 2 newest for this store, even though another store has a newer one.
+    [Test]
+    public async Task Dashboard_RecentReservations_ReturnsTwoNewestForOwnStore()
+    {
+        var view = await CreateController(1).Dashboard() as ViewResult;
+
+        var recent = view!.ViewData["RecentReservations"] as List<Reservation>;
+        Assert.Multiple(() =>
+        {
+            Assert.That(recent, Has.Count.EqualTo(2));
+            Assert.That(recent!.Select(r => r.PickUpCode), Is.EqualTo(new[] { "SYG-SISIG-001", "SYG-SISIG-002" }));
+        });
+    }
+
+    // A store with no listings gets empty lists and zero stats instead of an error.
+    [Test]
+    public async Task Dashboard_EmptyStore_ReturnsEmptyListsAndZeroStats()
+    {
+        var view = await CreateController(3).Dashboard() as ViewResult;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(view!.Model as List<FoodListing>, Is.Empty);
+            Assert.That(view.ViewData["ActiveListingCount"], Is.EqualTo(0));
+            Assert.That(view.ViewData["MealsAvailable"], Is.EqualTo(0));
+            Assert.That(view.ViewData["ReservationsToday"], Is.EqualTo(0));
+            Assert.That(view.ViewData["RecentReservations"] as List<Reservation>, Is.Empty);
+        });
+    }
+
+    // An unknown store id or an unusable claim is rejected.
+    [Test]
+    public async Task Dashboard_ForbidsUnknownStore()
+    {
+        Assert.That(await CreateController(999).Dashboard(), Is.InstanceOf<ForbidResult>());
+    }
+
+    [Test]
+    public async Task Dashboard_ForbidsMissingStoreClaim()
+    {
+        var controller = new StoreController(_db)
+        {
+            ControllerContext = new ControllerContext { HttpContext = TestAuth.CreateHttpContext(0, "Store") }
+        };
+
+        Assert.That(await controller.Dashboard(), Is.InstanceOf<ForbidResult>());
+    }
+
     // ---------------- Helpers ----------------
 
     private Reservation PendingSisig() =>
@@ -212,10 +299,12 @@ public class StoreControllerTests
     private static void SeedData(ApplicationDbContext db)
     {
         var now = DateTimeHelper.NowPh;
+        var today = now.Date;
 
         db.Stores.AddRange(
             new Store { StoreId = 1, Name = "Lutong Bahay Kitchen", Address = "Manila", Email = "lutongbahay@example.com", Password = "x", CreatedAt = now },
-            new Store { StoreId = 2, Name = "The Daily Bread", Address = "Manila", Email = "dailybread@example.com", Password = "x", CreatedAt = now });
+            new Store { StoreId = 2, Name = "The Daily Bread", Address = "Manila", Email = "dailybread@example.com", Password = "x", CreatedAt = now },
+            new Store { StoreId = 3, Name = "Empty Store", Address = "Manila", Email = "empty@example.com", Password = "x", CreatedAt = now });
 
         db.Buyers.AddRange(
             new Buyer { BuyerId = 1, Name = "Ana Santos", Email = "ana@example.com", Password = "x", CreatedAt = now },
@@ -228,12 +317,12 @@ public class StoreControllerTests
             Listing(4, 1, "Expired pastry box", 3, 3, ListingStatus.Expired, now.AddDays(-1)));
 
         db.Reservations.AddRange(
-            Reservation(1, 1, ReservationStatus.Pending, "SYG-SISIG-001", now.AddHours(2), 2, "Ana Santos"),
-            Reservation(1, 2, ReservationStatus.PickedUp, "SYG-SISIG-002", now.AddHours(-2), 1, "Marco Reyes"),
-            Reservation(2, 1, ReservationStatus.Pending, "SYG-OTHER-001", now.AddHours(3), 1, "Ana Santos"),
-            Reservation(3, 1, ReservationStatus.Pending, "SYG-SOLDOUT-01", now.AddHours(4), 1, "Ana Santos"),
-            Reservation(4, 1, ReservationStatus.Pending, "SYG-EXPIRED-1", now.AddHours(5), 1, "Ana Santos"),
-            Reservation(1, 2, ReservationStatus.Cancelled, "SYG-CANCELLED-1", now.AddHours(6), 1, "Marco Reyes"));
+            Reservation(1, 1, ReservationStatus.Pending, "SYG-SISIG-001", today.AddHours(9), 2, "Ana Santos", now.AddHours(-1)),
+            Reservation(1, 2, ReservationStatus.PickedUp, "SYG-SISIG-002", today.AddHours(10), 1, "Marco Reyes", now.AddHours(-2)),
+            Reservation(2, 1, ReservationStatus.Pending, "SYG-OTHER-001", today.AddHours(11), 1, "Ana Santos", now.AddMinutes(-30)),
+            Reservation(3, 1, ReservationStatus.Pending, "SYG-SOLDOUT-01", today.AddHours(12), 1, "Ana Santos", now.AddHours(-3)),
+            Reservation(4, 1, ReservationStatus.Pending, "SYG-EXPIRED-1", today.AddHours(13), 1, "Ana Santos", now.AddHours(-4)),
+            Reservation(1, 2, ReservationStatus.Cancelled, "SYG-CANCELLED-1", today.AddHours(14), 1, "Marco Reyes", now.AddHours(-5)));
 
         db.SaveChanges();
     }
@@ -255,7 +344,7 @@ public class StoreControllerTests
         CreatedAt = DateTimeHelper.NowPh
     };
 
-    private static Reservation Reservation(int listingId, int buyerId, ReservationStatus status, string code, DateTime pickUpFrom, int quantity, string recipient) => new()
+    private static Reservation Reservation(int listingId, int buyerId, ReservationStatus status, string code, DateTime pickUpFrom, int quantity, string recipient, DateTime createdAt) => new()
     {
         ListingId = listingId,
         BuyerId = buyerId,
@@ -265,7 +354,7 @@ public class StoreControllerTests
         PickUpFrom = pickUpFrom,
         PickUpBy = pickUpFrom.AddHours(2),
         Status = status,
-        CreatedAt = DateTimeHelper.NowPh,
+        CreatedAt = createdAt,
         RecipientName = recipient,
         RecipientPhone = "09170000024",
         RecipientEmail = "buyer@example.com"

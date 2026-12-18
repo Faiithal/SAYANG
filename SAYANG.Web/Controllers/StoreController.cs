@@ -20,6 +20,65 @@ namespace SAYANG.Web.Controllers
             _db = db;
         }
 
+        // GET: /Store/Dashboard
+        // Landing page for the signed-in store: today's stats, active listings and recent reservations.
+        [HttpGet]
+        public async Task<IActionResult> Dashboard()
+        {
+            // The store id comes from the cookie claim, never from the URL
+            if (!TryGetStoreId(out var storeId))
+            {
+                return Forbid();
+            }
+
+            var store = await _db.Stores.AsNoTracking().FirstOrDefaultAsync(s => s.StoreId == storeId);
+            if (store == null)
+            {
+                return Forbid();
+            }
+
+            var nowPh = DateTimeHelper.NowPh;
+
+            // Active listings: available, not expired, stock left — also drives the table and meal count
+            var activeListings = await _db.FoodListings
+                .AsNoTracking()
+                .Where(l => l.StoreId == storeId
+                    && l.Status == ListingStatus.Available
+                    && l.ExpiryAt > nowPh
+                    && (l.QuantityTotal - l.QuantityReserved) > 0)
+                .OrderBy(l => l.ExpiryAt)
+                .ToListAsync();
+
+            // Meals still available is the remaining stock across the active listings
+            var mealsAvailable = activeListings.Sum(l => l.QuantityTotal - l.QuantityReserved);
+
+            // Reservations today: today's pickups for this store only, cancelled excluded
+            var reservationsToday = await _db.Reservations
+                .AsNoTracking()
+                .CountAsync(r => r.FoodListing.StoreId == storeId
+                    && r.Status != ReservationStatus.Cancelled
+                    && r.PickUpFrom.Date == nowPh.Date);
+
+            // Recent reservations: the 2 newest for this store's listings, any status
+            var recentReservations = await _db.Reservations
+                .AsNoTracking()
+                .Include(r => r.FoodListing)
+                .Where(r => r.FoodListing.StoreId == storeId)
+                .OrderByDescending(r => r.CreatedAt)
+                .Take(2)
+                .ToListAsync();
+
+            ViewBag.StoreName = store.Name;
+            ViewBag.StoreAddress = store.Address;
+            ViewBag.ActiveListingCount = activeListings.Count;
+            ViewBag.MealsAvailable = mealsAvailable;
+            ViewBag.ReservationsToday = reservationsToday;
+            ViewBag.RecentReservations = recentReservations;
+
+            return View(activeListings);
+
+        }
+
         // GET: /Store/Reservations
         // Lists reservations for the signed-in store only, with pending work at the top.
         [HttpGet]
