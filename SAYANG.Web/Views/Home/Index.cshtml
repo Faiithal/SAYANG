@@ -1,8 +1,405 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model SAYANG.Web.Models.HomeIndexViewModel
+@{
+    ViewData["Title"] = "Home page";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<style>
+    .home-page {
+        --brand-green: #16794c;
+        --brand-green-hover: #12613d;
+        --brand-dark: #173c2a;
+        --bg-white: #ffffff;
+        --bg-tint: #f6f7f6;
+        --border-color: #e2e6e3;
+        --text-primary: #1f2924;
+        --text-muted: #647069;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-serif: Georgia, "Times New Roman", Times, serif;
+        font-family: var(--font-sans);
+        color: var(--text-primary);
+        line-height: 1.5;
+    }
+
+    .home-page *,
+    .home-page *::before,
+    .home-page *::after {
+        box-sizing: border-box;
+    }
+
+    .home-container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 24px;
+    }
+
+    .home-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 9px 18px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        text-decoration: none;
+    }
+
+    .home-btn-primary {
+        background-color: var(--brand-green);
+        color: #ffffff;
+        border-color: var(--brand-green);
+        text-decoration: none;
+    }
+
+    .home-btn-primary:hover {
+        background-color: var(--brand-green-hover);
+        border-color: var(--brand-green-hover);
+    }
+
+    .home-btn-outline {
+        background-color: #ffffff;
+        color: var(--brand-green);
+        border-color: #84b89f;
+        text-decoration: none;
+    }
+
+    .home-btn-outline:hover {
+        background-color: #f0f7f3;
+        border-color: var(--brand-green);
+    }
+
+    .home-btn-sm {
+        padding: 7px 14px;
+        font-size: 0.8rem;
+        text-decoration: none;
+    }
+
+    .home-hero {
+        background-color: var(--bg-tint);
+        padding: 56px 0 64px;
+        margin-top: -1rem;
+    }
+
+    .home-hero-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 48px;
+        align-items: center;
+    }
+
+    .home-hero-eyebrow {
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--brand-green);
+        margin: 0 0 14px;
+    }
+
+    .home-hero-title {
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 2.75rem;
+        line-height: 1.15;
+        color: var(--brand-dark);
+        margin: 0 0 18px;
+    }
+
+    .home-hero-subtitle {
+        font-size: 1rem;
+        color: #46524b;
+        max-width: 440px;
+        margin: 0 0 24px;
+    }
+
+    .home-hero-note {
+        margin: 14px 0 0;
+        font-size: 0.75rem;
+        color: var(--brand-green);
+    }
+
+    .home-hero-media {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background-color: transparent;
+        overflow: hidden;
+    }
+
+    .home-hero-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .home-listings {
+        padding: 64px 0;
+        background-color: var(--bg-white);
+    }
+
+    .home-section-heading {
+        font-size: 1.65rem;
+        font-weight: 500;
+        color: var(--brand-dark);
+        margin: 0 0 8px;
+    }
+
+    .home-section-subheading {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        margin: 0 0 28px;
+    }
+
+    .home-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-bottom: 26px;
+    }
+
+    .home-food-card {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background-color: var(--bg-white);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .home-food-card-body {
+        padding: 18px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .home-food-title {
+        font-size: 0.975rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0 0 2px;
+    }
+
+    .home-food-store {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin: 0 0 14px;
+    }
+
+    .home-food-price-row {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin-bottom: 4px;
+    }
+
+    .home-food-price {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--brand-green);
+    }
+
+    .home-food-was {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+    }
+
+    .home-food-meta {
+        font-size: 0.78rem;
+        color: #46524b;
+        margin: 0 0 16px;
+    }
+
+    .home-food-card-action {
+        margin-top: auto;
+    }
+
+    .home-food-card-footer {
+        background-color: var(--bg-tint);
+        border-top: 1px solid var(--border-color);
+        padding: 10px 18px;
+        font-size: 0.76rem;
+        color: var(--text-muted);
+    }
+
+    /* Steps Section */
+    .home-steps {
+        background-color: var(--bg-tint);
+        padding: 64px 0;
+        margin-bottom: -1rem;
+    }
+
+    .home-steps-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+        margin-top: 28px;
+        margin-bottom: 28px;
+    }
+
+    .home-step-number {
+        font-size: 1.5rem;
+        font-weight: 500;
+        color: #7b8a82;
+        margin: 0 0 10px;
+    }
+
+    .home-step-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0 0 6px;
+    }
+
+    .home-step-desc {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    .home-steps-disclaimer {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    @@media (max-width: 992px) {
+        .home-cards-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .home-hero-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .home-cards-grid,
+        .home-steps-grid {
+            grid-template-columns: 1fr;
+        }
+        .home-hero-title {
+            font-size: 2.15rem;
+        }
+    }
+</style>
+
+<div class="home-page">
+    <section class="home-hero">
+        <div class="home-container home-hero-grid">
+            <div>
+                <p class="home-hero-eyebrow">Good food. Second chances.</p>
+                <h1 class="home-hero-title">Love good food.<br />Hate food waste.</h1>
+                <p class="home-hero-subtitle">
+                    Welcome to SAYANG. Rescue delicious surplus food from local stores at half the price.
+                </p>
+
+                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Buyer"))
+                {
+                    <a asp-controller="BrowseFood" asp-action="Index" class="home-btn home-btn-primary">
+                        Browse food
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="RegisterBuyer" class="home-btn home-btn-primary">
+                        Register to browse
+                    </a>
+                }
+                
+                <p class="home-hero-note">Pickup only &middot; Pay at the store</p>
+            </div>
+            <div class="home-hero-media">
+                <img src="~/images/sayang-homepage.jpg"
+                    alt="Fresh surplus food ready to rescue from local stores"
+                    asp-append-version="true" />
+            </div>
+        </div>
+    </section>
+
+    <section class="home-listings">
+        <div class="home-container">
+            <h2 class="home-section-heading">Good food, ready to rescue</h2>
+            <p class="home-section-subheading">
+                Create a buyer account to view food details and reserve these half-price finds.
+            </p>
+
+            <div class="home-cards-grid">
+                @foreach (var item in Model.FeaturedListings)
+                {
+                    <article class="home-food-card">
+                        <div class="home-food-card-body">
+                            <h3 class="home-food-title">@item.Title</h3>
+                            <p class="home-food-store">@item.StoreName</p>
+
+                            <div class="home-food-price-row">
+                                <span class="home-food-price">&#8369;@item.Price.ToString("0")</span>
+                                <span class="home-food-was">&middot; <s>Was &#8369;@item.OriginalPrice.ToString("0")</s></span>
+                            </div>
+                            <p class="home-food-meta">
+                                @item.DiscountPercent% off &middot; @item.QuantityAvailable @item.UnitLabel available
+                            </p>
+
+                            <div class="home-food-card-action">
+                                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Buyer"))
+                                {
+                                    <a asp-controller="BrowseFood" asp-action="Index" class="home-btn home-btn-outline home-btn-sm">
+                                        Browse food
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Account" asp-action="RegisterBuyer" class="home-btn home-btn-outline home-btn-sm">
+                                        Register to browse
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                        <div class="home-food-card-footer">
+                            Daily pickup &middot; @item.PickupWindow
+                        </div>
+                    </article>
+                }
+            </div>
+
+                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Buyer"))
+                {
+                    <a asp-controller="BrowseFood" asp-action="Index" class="home-btn home-btn-outline">
+                        Browse food
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="RegisterBuyer" class="home-btn home-btn-outline">
+                        Register to browse
+                    </a>
+                }
+
+        </div>
+    </section>
+
+    <section class="home-steps">
+        <div class="home-container">
+            <h2 class="home-section-heading">A little rescue. Three simple steps.</h2>
+
+            <div class="home-steps-grid">
+                @foreach (var step in Model.Steps)
+                {
+                    <div>
+                        <div class="home-step-number">@step.Number</div>
+                        <h3 class="home-step-title">@step.Title</h3>
+                        <p class="home-step-desc">@step.Description</p>
+                    </div>
+                }
+            </div>
+
+            <p class="home-steps-disclaimer">
+                Surplus is not expired food. Check expiry details and follow the store's storage instructions.
+            </p>
+        </div>
+    </section>
 </div>
