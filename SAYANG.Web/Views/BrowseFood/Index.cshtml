@@ -9,10 +9,12 @@
 
 @* Top hero banner using Bootstrap v5 subtle green color kit *@
 <div class="bg-success-subtle border-bottom border-success-subtle py-4 px-3 px-md-4 mb-4 rounded-3">
-    @* Buyer mode indicator label *@
-    <p class="text-success small fw-semibold text-uppercase mb-1">
-        Buyer Account Only &middot; Browse Food
-    </p>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1">
+            <li class="breadcrumb-item lh-base"><a class="small text-success text-decoration-none fw-semibold" asp-controller="Buyer" asp-action="Dashboard">Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page"><a class="small text-success fw-semibold text-decoration-none disabled">Browse food</a></li>
+        </ol>
+    </nav>
     @* Main page heading *@
     <h1 class="display-6 fw-normal text-dark mb-2">Good food, not gone to waste.</h1>
     @* Supporting instructions for the buyer *@
