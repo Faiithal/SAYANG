@@ -337,8 +337,8 @@ public class AccountControllerTests
 
         var redirect = result as RedirectToActionResult;
         Assert.That(redirect, Is.Not.Null);
-        Assert.That(redirect!.ActionName, Is.EqualTo("Index"));
-        Assert.That(redirect.ControllerName, Is.EqualTo("BrowseFood"));
+        Assert.That(redirect!.ActionName, Is.EqualTo("Dashboard"));
+        Assert.That(redirect.ControllerName, Is.EqualTo("Buyer"));
 
         var principal = _authentication.SignedInPrincipal;
         Assert.That(principal, Is.Not.Null);
@@ -365,8 +365,8 @@ public class AccountControllerTests
 
         var redirect = result as RedirectToActionResult;
         Assert.That(redirect, Is.Not.Null);
-        Assert.That(redirect!.ActionName, Is.EqualTo("Index"));
-        Assert.That(redirect.ControllerName, Is.EqualTo("FoodListing"));
+        Assert.That(redirect!.ActionName, Is.EqualTo("Dashboard"));
+        Assert.That(redirect.ControllerName, Is.EqualTo("Store"));
 
         var principal = _authentication.SignedInPrincipal;
         Assert.That(principal, Is.Not.Null);
@@ -492,7 +492,7 @@ public class AccountControllerTests
 
         var redirect = result as RedirectToActionResult;
         Assert.That(redirect, Is.Not.Null);
-        Assert.That(redirect!.ControllerName, Is.EqualTo("BrowseFood"));
+        Assert.That(redirect!.ControllerName, Is.EqualTo("Buyer"));
     }
 
     [Test]
