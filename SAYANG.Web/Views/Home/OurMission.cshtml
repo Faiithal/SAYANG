@@ -7,27 +7,34 @@
         background-color: #cfe4d7;
         margin-top: -1rem;
     }
+
     .mission-surface {
         background-color: #f5f7f6;
     }
+
     .mission-notice {
         background-color: #cfe4d7;
     }
+
     .mission-cta {
         background-color: #103722;
         margin-bottom: -1rem;
     }
+
     .mission-green {
         color: #157347;
     }
+
     .mission-eyebrow {
         letter-spacing: 0.06em;
         font-size: 0.75rem;
     }
+
     .mission-hero .breadcrumb-item + .breadcrumb-item::before {
         content: ">";
         color: #5c6660;
     }
+
     .mission-cta .btn-outline-light {
         border-color: rgba(255, 255, 255, 0.5);
     }
@@ -39,9 +46,11 @@
             <p class="text-uppercase text-secondary mb-2 mission-eyebrow">
                 Get to know us
             </p>
-            <h1 class="display-5 text-dark mb-3"><strong>
-                Good food deserves<br />a second chance.
-            </strong></h1>
+            <h1 class="display-5 text-dark mb-3">
+                <strong>
+                    Good food deserves<br />a second chance.
+                </strong>
+            </h1>
             <p class="text-dark mb-0">
                 We connect restaurants with people who love good food—so surplus meals are enjoyed, not thrown away.
             </p>
@@ -186,23 +195,25 @@
 </section>
 
 <!---->
+@if (User.Identity?.IsAuthenticated != true)
+{
+    <section class="mission-cta px-4 px-md-5 py-5 text-white">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7 mb-3 mb-lg-0">
+                <h2 class="h3 text-white mb-2">Make your next meal mean more.</h2>
+                <p class="small mb-0 text-light">
+                    Rescue a meal, or give your restaurant's surplus a second chance.
+                </p>
+            </div>
 
-<section class="mission-cta px-4 px-md-5 py-5 text-white">
-    <div class="row align-items-center g-4">
-        <div class="col-lg-7 mb-3 mb-lg-0">
-            <h2 class="h3 text-white mb-2">Make your next meal mean more.</h2>
-            <p class="small mb-0 text-light">
-                Rescue a meal, or give your restaurant's surplus a second chance.
-            </p>
+            <div class="col-lg-5">
+                <a href="@Url.Action("Index", "Meals")" class="btn btn-light d-block w-100 py-2 mb-3">
+                    Find food near you
+                </a>
+                <a href="@Url.Action("Apply", "Partners")" class="btn btn-outline-light d-block w-100 py-2">
+                    Become a partner
+                </a>
+            </div>
         </div>
-
-        <div class="col-lg-5">
-            <a href="@Url.Action("Index", "Meals")" class="btn btn-light d-block w-100 py-2 mb-3">
-                Find food near you
-            </a>
-            <a href="@Url.Action("Apply", "Partners")" class="btn btn-outline-light d-block w-100 py-2">
-                Become a partner
-            </a>
-        </div>
-    </div>
-</section>
+    </section>
+}

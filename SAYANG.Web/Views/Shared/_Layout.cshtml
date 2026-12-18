@@ -5,13 +5,13 @@
 
     string homeLink = "";
 
-    if(isAuthenticated)
+    if (isAuthenticated)
     {
-        if(isBuyer)
+        if (isBuyer)
         {
             homeLink = "/Buyer/Dashboard";
         }
-        else if(isStore)
+        else if (isStore)
         {
             homeLink = "/Store/Dashboard";
         }
@@ -107,38 +107,39 @@
     </div>
 
     <footer class="border-top footer text-muted pt-3">
-        <div class="container d-flex justify-content-between">
-            <div>
-                <a class="navbar-brand text-success-emphasis d-flex align-items-center gap-1" href="@homeLink">
-                    <svg class="text-success" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-bag-heart-fill" viewBox="0 0 16 16">
-                        <path d="M11.5 4v-.5a3.5 3.5 0 1 0-7 0V4H1v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4zM8 1a2.5 2.5 0 0 1 2.5 2.5V4h-5v-.5A2.5 2.5 0 0 1 8 1m0 6.993c1.664-1.711 5.825 1.283 0 5.132-5.825-3.85-1.664-6.843 0-5.132" />
-                    </svg>
-                    <h3 class="m-0 fw-semibold">SAYANG</h3>
-                </a>
-                <p>
-                    Surplus Allocation for Your Available
-                    near expiry goods
-                </p>
-                <p>Save food. Save money.</p>
-            </div>
-            <div class="d-flex gap-5">
-                <div class="col">
-                    <h6 class="text-secondary-emphasis">Explore</h6>
-                    <ul class="list-unstyled nav flex-column ">
-                        <li><a class="text-decoration-none text-secondary" asp-controller="Home" asp-action="OurMission">Our Mission</a></li>
-                        <li><a class="text-decoration-none text-secondary" asp-controller="Home" asp-action="HelpCentre">Help Centre</a></li>
-                    </ul>
-                </div>
+        <div class="container">
+            <div class="d-flex justify-content-between">
                 <div>
-                    <h6 class="text-secondary-emphasis">Contact details</h6>
-                    <ul class="list-unstyled">
-                        <li>help@sayang.example</li>
-                        <li>+63 917 000 0000</li>
-                        <li>Manila, Philippines</li>
-                        <li>Sample contacts · PoC</li>
-                    </ul>
+                    <a class="navbar-brand text-success-emphasis d-flex align-items-center gap-1" href="@homeLink">
+                        <svg class="text-success" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-bag-heart-fill" viewBox="0 0 16 16">
+                            <path d="M11.5 4v-.5a3.5 3.5 0 1 0-7 0V4H1v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4zM8 1a2.5 2.5 0 0 1 2.5 2.5V4h-5v-.5A2.5 2.5 0 0 1 8 1m0 6.993c1.664-1.711 5.825 1.283 0 5.132-5.825-3.85-1.664-6.843 0-5.132" />
+                        </svg>
+                        <h3 class="m-0 fw-semibold">SAYANG</h3>
+                    </a>
+                    <p>
+                        Surplus Allocation for Your Available
+                        near expiry goods
+                    </p>
+                    <p>Save food. Save money.</p>
+                </div>
+                <div class="d-flex gap-5">
+                    <div class="col">
+                        <h6 class="text-secondary-emphasis">Explore</h6>
+                        <ul class="list-unstyled nav flex-column ">
+                            <li><a class="text-decoration-none text-secondary" asp-controller="Home" asp-action="OurMission">Our Mission</a></li>
+                            <li><a class="text-decoration-none text-secondary" asp-controller="Home" asp-action="HelpCentre">Help Centre</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h6 class="text-secondary-emphasis">Contact details</h6>
+                        <ul class="list-unstyled">
+                            <li>sayang.official.org@gmail.com</li>
+                            <li>Manila, Philippines</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
+            <p>© 2026 SAYANG. All rights reserved.</p>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
