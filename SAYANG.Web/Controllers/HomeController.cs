@@ -8,6 +8,18 @@ namespace SAYANG.Web.Controllers
     {
         public IActionResult Index()
         {
+            if(User.Identity?.IsAuthenticated == true)
+            {
+                // Redirect to appropriate dashboard based on user role
+                if (User.IsInRole("Buyer"))
+                {
+                    return RedirectToAction("Dashboard", "Buyer");
+                }
+                else if (User.IsInRole("Store"))
+                {
+                    return RedirectToAction("Dashboard", "Store");
+                }
+            }
             return View();
         }
 
